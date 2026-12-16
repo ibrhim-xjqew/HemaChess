@@ -134,3 +134,43 @@ Each was tested on its own:
 | Finishing move | Final position |
 |---|---|
 | ![Before Qg2#](img/step4_vs_sf2700_sac.svg) | ![Final](img/step4_vs_sf2700_final.svg) |
+
+## Step 5: Texel-tuned evaluation (2026-12-16)
+
+**What:**
+- Eval rewritten as a linear sum of 543 weights (middlegame + endgame each), so it can be tuned.
+- New terms: passed pawns by rank, doubled and isolated pawns, rooks on open / semi-open files,
+  king pawn shield, attacks on the enemy king zone (per piece type), safe mobility tables.
+- **Data:** 40,000 self-play games of the step-4 engine (12,000 nodes per move, 20,000 balanced
+  random openings, about 42 minutes). 1,384,732 quiet positions labelled with the game result.
+- **Tuner** (`hemachess tune`): fits all weights so `sigmoid(eval)` predicts the result (Adam, 1,000
+  epochs, 16 threads, 25 seconds). Error dropped from 0.1078 to 0.1045. Output: `src/eval_weights.h`.
+
+Learned values make chess sense: pawn ≈ 0.9 / 1.2 (mg / eg), knight 3.25 / 2.95, bishop 3.4 / 3.1,
+rook 4.8 / 5.6, queen 10.4 / 9.7; passed pawn on the 6th rank +1.2 pawns in the endgame; rook on an
+open file +0.5 in the middlegame; bishop pair +0.74 in the endgame.
+
+**Tests:**
+
+| Test | Result |
+|---|---|
+| Perft, colour-mirror symmetry (500 positions), forced mates | all pass |
+| Speed | about 2.1–2.6M nodes/s (was about 3.5M: richer eval) |
+| **SPRT vs step 4**, 10+0.1 | **+87 ± 22 Elo**, 498.5/800 (445 W, 248 L, 107 D) |
+| Stockfish 2700, 60+0.6 | 12/28 (step 4: 13/28) |
+| Stockfish 2900, 60+0.6 | 3/28 (step 4: 4.5/28) |
+| Bench depth 8 signature | 1,739,138 nodes |
+
+**Honest note:** the SPRT (800 games) is the reliable number. The Stockfish samples (56 games, about
+±140 Elo each) are too small to show an 87-point gain, and came out slightly lower than step 4's; the
+difference is within noise. A direct step 5 vs step 4 check at 60+0.6 would confirm the gain holds at
+longer time controls.
+
+**Showcase game:** [Stockfish 2700 vs Hema](games/step5_vs_sf2700.pgn), Hema (Black) mates with 23... Rc5#.
+
+| Finishing move | Final position |
+|---|---|
+| ![Before Rc5#](img/step5_vs_sf2700_sac.svg) | ![Final](img/step5_vs_sf2700_final.svg) |
+
+**Total so far:** step 2 → 5 gained about +280 (step 3) +110 +124 (step 4) +87 (step 5) in
+self-play SPRTs.

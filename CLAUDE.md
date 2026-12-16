@@ -72,4 +72,11 @@ Elo checkpoint after step 3 (60+0.6 vs SF UCI_Elo): about 2450.
 
 Step 4 done: null move pruning (+110 ± 24) and LMR (+124 ± 25), each SPRT-tested. Bench depth 8 = 2,016,983 nodes.
 Elo after step 4: about 2650 (13/28 vs SF 2700, 4.5/28 vs SF 2900 at 60+0.6).
-Next: step 5 (Texel tuning on self-play data; eval rewritten as linear weights in a stash/WIP).
+
+Step 5 done: eval is linear weights (src/eval.h Param enum) incl. passed/doubled/isolated pawns, rook files,
+king shield, king-zone attacks. Tuned on 1.38M quiet positions from 40k self-play games:
+make_openings.py -> fastchess self-play (nodes=12000) -> tools/extract_positions.py -> `hemachess tune <file>`
+(writes src/eval_weights.h). SPRT vs step 4: +87 ± 22. 12/28 vs SF 2700, 3/28 vs SF 2900 at 60+0.6 (noisy).
+Bench depth 8 = 1,739,138 nodes. Tests: perft, tests/eval_symmetry.py, tests/tactics.py.
+Next: step 6 (personality layer + opening book). Ideas parked: brother-prep from his chess.com games,
+custom GUI after the engine is complete.

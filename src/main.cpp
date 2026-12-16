@@ -5,6 +5,7 @@
 #include "perft.h"
 #include "position.h"
 #include "tt.h"
+#include "tune.h"
 #include "uci.h"
 
 int main(int argc, char* argv[]) {
@@ -20,6 +21,8 @@ int main(int argc, char* argv[]) {
         std::string mode = argv[1];
         if (mode == "perftsuite")
             return run_perft_suite(argc > 2 && std::string(argv[2]) == "quick") ? 0 : 1;
+        if (mode == "tune" && argc > 2)
+            return run_tune(argv[2], argc > 3 ? std::stoi(argv[3]) : 1000);
         if (mode == "bench") {
             run_bench(argc > 2 ? std::stoi(argv[2]) : 0);
             return 0;
