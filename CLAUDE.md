@@ -38,4 +38,10 @@ No change is accepted unless it passes perft or wins test matches.
 ## Status
 Environment set up. Toolchain is WinLibs MinGW-w64 GCC 15.2 at C:\mingw64 (not MSYS2), CMake 4.1, Ninja 1.13, Python 3.14 + python-chess 2.0.
 fastchess and Stockfish live in tools/bin (gitignored). Build: `cmake -S . -B build -G Ninja; cmake --build build` (or Ctrl+Shift+B in VS Code).
-src/main.cpp is a UCI stub; tests/uci_smoke.py checks the handshake. Next: bitboards and legal move generation, verified with perft.
+GUI: En Croissant installed.
+
+Step 1 done: bitboards (magics searched at startup), legal movegen, make/unmake, Zobrist keys. Perft verified:
+- `build\hemachess.exe perftsuite [quick]` (also `ctest --test-dir build`): 6 standard positions, about 610M nodes, about 170 Mnps.
+- `python tests\perft_check.py [n] [depth]`: divide cross-check against python-chess on random positions.
+UCI handles uci, isready, position, `go perft N`, `d`. Plain `go` plays the first legal move (no search yet).
+Next: step 2 (alpha-beta, iterative deepening, quiescence, basic eval, time management).

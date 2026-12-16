@@ -17,3 +17,6 @@ add_link_options(-static)
 
 file(GLOB ENGINE_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 add_executable(hemachess ${ENGINE_SOURCES})
+
+enable_testing()
+add_test(NAME perft_suite COMMAND hemachess perftsuite)
