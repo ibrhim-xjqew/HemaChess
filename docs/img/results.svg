@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340" font-family="Segoe UI, Arial, sans-serif">
-<rect width="640" height="340" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 476" width="640" height="476" font-family="Segoe UI, Arial, sans-serif">
+<rect width="640" height="476" fill="#ffffff"/>
 <text x="16" y="26" font-size="16" font-weight="600" fill="#191919">HemaChess match score by step</text>
 <text x="16" y="44" font-size="12" fill="#666666">Points scored (%), fastchess, balanced openings. 50% = equal strength.</text>
-<line x1="230.0" y1="52" x2="230.0" y2="294" stroke="#e0e0e0" stroke-width="1"/>
-<text x="230.0" y="312" font-size="11" fill="#666666" text-anchor="middle">0%</text>
-<line x1="315.0" y1="52" x2="315.0" y2="294" stroke="#e0e0e0" stroke-width="1"/>
-<text x="315.0" y="312" font-size="11" fill="#666666" text-anchor="middle">25%</text>
-<line x1="400.0" y1="52" x2="400.0" y2="294" stroke="#e0e0e0" stroke-width="1"/>
-<text x="400.0" y="312" font-size="11" fill="#666666" text-anchor="middle">50%</text>
-<line x1="485.0" y1="52" x2="485.0" y2="294" stroke="#e0e0e0" stroke-width="1"/>
-<text x="485.0" y="312" font-size="11" fill="#666666" text-anchor="middle">75%</text>
-<line x1="570.0" y1="52" x2="570.0" y2="294" stroke="#e0e0e0" stroke-width="1"/>
-<text x="570.0" y="312" font-size="11" fill="#666666" text-anchor="middle">100%</text>
+<line x1="230.0" y1="52" x2="230.0" y2="430" stroke="#e0e0e0" stroke-width="1"/>
+<text x="230.0" y="448" font-size="11" fill="#666666" text-anchor="middle">0%</text>
+<line x1="315.0" y1="52" x2="315.0" y2="430" stroke="#e0e0e0" stroke-width="1"/>
+<text x="315.0" y="448" font-size="11" fill="#666666" text-anchor="middle">25%</text>
+<line x1="400.0" y1="52" x2="400.0" y2="430" stroke="#e0e0e0" stroke-width="1"/>
+<text x="400.0" y="448" font-size="11" fill="#666666" text-anchor="middle">50%</text>
+<line x1="485.0" y1="52" x2="485.0" y2="430" stroke="#e0e0e0" stroke-width="1"/>
+<text x="485.0" y="448" font-size="11" fill="#666666" text-anchor="middle">75%</text>
+<line x1="570.0" y1="52" x2="570.0" y2="430" stroke="#e0e0e0" stroke-width="1"/>
+<text x="570.0" y="448" font-size="11" fill="#666666" text-anchor="middle">100%</text>
 <text x="220" y="77.0" font-size="12" fill="#191919" text-anchor="end">Step 2 vs Stockfish 1500</text>
 <rect x="230" y="63" width="301.8" height="20" rx="4" fill="#257de0"><title>Step 2 vs Stockfish 1500: 35.5/40 (10+0.1)</title></rect>
 <text x="537.75" y="77.0" font-size="12" fill="#191919">35.5/40</text>
@@ -33,5 +33,17 @@
 <text x="220" y="281.0" font-size="12" fill="#191919" text-anchor="end">Step 3 vs Stockfish 2700 (60+0.6)</text>
 <rect x="230" y="267" width="97.1" height="20" rx="4" fill="#257de0"><title>Step 3 vs Stockfish 2700 (60+0.6): 8.0/28 (60+0.6)</title></rect>
 <text x="333.14285714285717" y="281.0" font-size="12" fill="#191919">8.0/28</text>
-<line x1="400.0" y1="52" x2="400.0" y2="294" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="220" y="315.0" font-size="12" fill="#191919" text-anchor="end">Step 4a vs Step 3 (SPRT, null move)</text>
+<rect x="230" y="301" width="222.1" height="20" rx="4" fill="#257de0"><title>Step 4a vs Step 3 (SPRT, null move): 418.0/640 (10+0.1)</title></rect>
+<text x="458.0625" y="315.0" font-size="12" fill="#191919">418.0/640</text>
+<text x="220" y="349.0" font-size="12" fill="#191919" text-anchor="end">Step 4b vs Step 4a (SPRT, LMR)</text>
+<rect x="230" y="335" width="228.3" height="20" rx="4" fill="#257de0"><title>Step 4b vs Step 4a (SPRT, LMR): 376.0/560 (10+0.1)</title></rect>
+<text x="464.2857142857143" y="349.0" font-size="12" fill="#191919">376.0/560</text>
+<text x="220" y="383.0" font-size="12" fill="#191919" text-anchor="end">Step 4 vs Stockfish 2700 (60+0.6)</text>
+<rect x="230" y="369" width="157.9" height="20" rx="4" fill="#257de0"><title>Step 4 vs Stockfish 2700 (60+0.6): 13.0/28 (60+0.6)</title></rect>
+<text x="393.8571428571429" y="383.0" font-size="12" fill="#191919">13.0/28</text>
+<text x="220" y="417.0" font-size="12" fill="#191919" text-anchor="end">Step 4 vs Stockfish 2900 (60+0.6)</text>
+<rect x="230" y="403" width="54.6" height="20" rx="4" fill="#257de0"><title>Step 4 vs Stockfish 2900 (60+0.6): 4.5/28 (60+0.6)</title></rect>
+<text x="290.64285714285717" y="417.0" font-size="12" fill="#191919">4.5/28</text>
+<line x1="400.0" y1="52" x2="400.0" y2="430" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
 </svg>

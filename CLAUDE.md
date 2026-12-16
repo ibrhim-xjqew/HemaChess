@@ -68,4 +68,8 @@ Step 3 done: TT (Hash option), TT-move/MVV-LVA/killers/history ordering, capture
 SPRT vs step 2: +282 ± 42. 32.5/40 vs SF 2000, 18/40 vs SF 2500. Bench depth 6 = 3,962,229 nodes.
 Testing flow: build dev in scratchpad (`cmake -B <scratchpad>\build-dev`), `$env:HEMA_ENGINE` for tactics.py,
 `tools\match.ps1 -New <dev exe> -Base <old exe> -Sprt`, then rebuild build\hemachess.exe only when the user isn't playing.
-Next: step 4 (null move pruning, late move reductions).
+Elo checkpoint after step 3 (60+0.6 vs SF UCI_Elo): about 2450.
+
+Step 4 done: null move pruning (+110 ± 24) and LMR (+124 ± 25), each SPRT-tested. Bench depth 8 = 2,016,983 nodes.
+Elo after step 4: about 2650 (13/28 vs SF 2700, 4.5/28 vs SF 2900 at 60+0.6).
+Next: step 5 (Texel tuning on self-play data; eval rewritten as linear weights in a stash/WIP).

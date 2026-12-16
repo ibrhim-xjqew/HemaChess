@@ -23,6 +23,11 @@ public:
 
     void make_move(Move m);
     void unmake_move(Move m);
+    void make_null_move();    // pass the turn (for null move pruning)
+    void unmake_null_move();
+    bool has_non_pawn_material(Color c) const {
+        return pieces(c, KNIGHT) | pieces(c, BISHOP) | pieces(c, ROOK) | pieces(c, QUEEN);
+    }
 
     Bitboard pieces(Color c, PieceType pt) const { return bb[make_piece(c, pt)]; }
     Bitboard pieces(Color c) const { return occ[c]; }

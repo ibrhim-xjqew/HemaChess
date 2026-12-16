@@ -88,7 +88,7 @@ void uci_loop() {
         cmd.clear();
         in >> cmd;
         if (cmd == "uci") {
-            std::cout << "id name HemaChess 0.3\nid author Hema\n"
+            std::cout << "id name HemaChess 0.4\nid author Hema\n"
                       << "option name Hash type spin default 16 min 1 max 4096\n"
                       << "option name Threads type spin default 1 min 1 max 1\n"
                       << "option name Move Overhead type spin default 30 min 0 max 5000\n"

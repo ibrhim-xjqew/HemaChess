@@ -239,6 +239,24 @@ void Position::make_move(Move m) {
     if (us == BLACK) ++fullmove;
 }
 
+void Position::make_null_move() {
+    history.push_back(st);
+    if (st.ep != NO_SQ) {
+        st.key ^= Zobrist::ep[file_of(st.ep)];
+        st.ep = NO_SQ;
+    }
+    st.captured = NO_PIECE;
+    st.halfmove = 0;  // repetitions can't span a null move
+    stm = ~stm;
+    st.key ^= Zobrist::side;
+}
+
+void Position::unmake_null_move() {
+    stm = ~stm;
+    st = history.back();
+    history.pop_back();
+}
+
 void Position::unmake_move(Move m) {
     stm = ~stm;
     const Color us = stm;

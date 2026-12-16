@@ -107,3 +107,30 @@ so these games were played at that time control:
 
 **Estimate: about 2450 on the CCRL-style engine scale, give or take 100.** This is an engine rating,
 not a chess.com or FIDE rating.
+
+## Step 4: Null move pruning and late move reductions (2026-12-16)
+
+**What:**
+- **Null move pruning:** if passing the turn still leaves us above beta (with a search reduced by
+  3 + depth/4 plies), the branch is cut. Not used in check, twice in a row, or with only pawns (zugzwang).
+- **Late move reductions:** quiet moves ordered late are first searched shallower (log(depth) x log(move
+  number) table), less for PV nodes, killers and good history; re-searched at full depth if they beat alpha.
+
+Each was tested on its own:
+
+| Test | Result |
+|---|---|
+| Bench depth 8 tree size | step 3: 85.6M, + null move: 14.0M, + LMR: **2.0M** nodes (42x smaller) |
+| **SPRT null move vs step 3** | **+110 ± 24 Elo**, 418/640 |
+| **SPRT LMR vs null move** | **+124 ± 25 Elo**, 376/560 |
+| Stockfish 2700, 60+0.6 | 13/28 (step 3 scored 8/28), performance about 2675 |
+| Stockfish 2900, 60+0.6 | 4.5/28, performance about 2610 |
+| Bench depth 8 signature | 2,016,983 nodes |
+
+**Estimate after step 4: about 2650 on the CCRL-style scale (±80).**
+
+**Showcase game:** [Hema vs Stockfish 2700](games/step4_vs_sf2700.pgn), mates with 35. Qg2#.
+
+| Finishing move | Final position |
+|---|---|
+| ![Before Qg2#](img/step4_vs_sf2700_sac.svg) | ![Final](img/step4_vs_sf2700_final.svg) |

@@ -3,6 +3,7 @@
 #include "search.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #include <iostream>
 #include <memory>
@@ -23,6 +24,16 @@ using Clock = std::chrono::steady_clock;
 
 // Quiet-move history, kept between searches of the same game: [color][from][to].
 int History[2][64][64];
+
+// Late move reduction table [depth][move number]: grows with both, logarithmically.
+int LMR[64][64];
+struct LmrInit {
+    LmrInit() {
+        for (int d = 1; d < 64; ++d)
+            for (int m = 1; m < 64; ++m)
+                LMR[d][m] = int(0.75 + std::log(d) * std::log(m) / 2.25);
+    }
+} lmr_init;
 
 void update_history(int& h, int bonus) {
     h += bonus - h * std::abs(bonus) / 16384;  // "gravity": stays within +-16384
@@ -150,7 +161,7 @@ struct Searcher {
         return best;
     }
 
-    int negamax(int depth, int alpha, int beta, int ply) {
+    int negamax(int depth, int alpha, int beta, int ply, bool allow_null = true) {
         pv_len[ply] = ply;
         const bool in_check = pos.in_check();
         if (in_check) ++depth;  // check extension
@@ -177,6 +188,22 @@ struct Searcher {
             if (tt_cutoff(tte, s, alpha, beta)) return s;
         }
 
+        const Color us = pos.side_to_move();
+        const int static_eval = in_check ? -INF : evaluate(pos);
+
+        // Null move pruning: give the opponent a free move. If we still beat beta with a
+        // reduced search, this node is almost certainly a cutoff. Skipped in pawn endings
+        // (zugzwang), in check, and twice in a row.
+        if (!pv_node && !in_check && allow_null && ply > 0 && depth >= 3
+            && static_eval >= beta && pos.has_non_pawn_material(us)) {
+            int r = 3 + depth / 4 + std::min((static_eval - beta) / 200, 3);
+            pos.make_null_move();
+            int score = -negamax(depth - 1 - r, -beta, -beta + 1, ply + 1, false);
+            pos.unmake_null_move();
+            if (stopped) return 0;
+            if (score >= beta) return score >= MATE_BOUND ? beta : score;
+        }
+
         MoveList list;
         generate_legal(pos, list);
         if (list.size == 0) return in_check ? -MATE + ply : 0;
@@ -184,7 +211,6 @@ struct Searcher {
         int scores[256];
         order(list, scores, tt_move, ply);
         const int alpha_orig = alpha;
-        const Color us = pos.side_to_move();
         int best = -INF;
         Move best_move = NO_MOVE;
         Move quiets[256];
@@ -194,15 +220,31 @@ struct Searcher {
             pick(list, scores, i);
             Move m = list.moves[i];
             const bool quiet = !is_capture(m) && !is_promo(m);
+            const int hist = quiet ? History[us][from_sq(m)][to_sq(m)] : 0;
 
             pos.make_move(m);
+            const bool gives_check = pos.in_check();
+            const int new_depth = depth - 1;
             int score;
             if (i == 0) {
-                score = -negamax(depth - 1, -beta, -alpha, ply + 1);
-            } else {  // PVS: prove the move is worse with a null window, re-search if not
-                score = -negamax(depth - 1, -alpha - 1, -alpha, ply + 1);
-                if (score > alpha && score < beta)
-                    score = -negamax(depth - 1, -beta, -alpha, ply + 1);
+                score = -negamax(new_depth, -beta, -alpha, ply + 1);
+            } else {
+                // Late move reductions: quiet moves ordered late are probably bad,
+                // so search them shallower first.
+                int r = 0;
+                if (depth >= 3 && i >= (pv_node ? 3 : 2) && quiet && !in_check && !gives_check) {
+                    r = LMR[std::min(depth, 63)][std::min(i, 63)];
+                    if (pv_node) --r;
+                    if (m == killers[ply][0] || m == killers[ply][1]) --r;
+                    r -= hist / 8192;  // good history: reduce less, bad: more
+                    r = std::clamp(r, 0, new_depth - 1);
+                }
+                // PVS: prove the move is worse with a null window...
+                score = -negamax(new_depth - r, -alpha - 1, -alpha, ply + 1);
+                if (r > 0 && score > alpha)  // ...the reduced search was wrong: full depth
+                    score = -negamax(new_depth, -alpha - 1, -alpha, ply + 1);
+                if (score > alpha && score < beta)  // ...it might be the new best: full window
+                    score = -negamax(new_depth, -beta, -alpha, ply + 1);
             }
             pos.unmake_move(m);
             if (stopped) return 0;

@@ -6,6 +6,10 @@
     {"step": "3", "opponent": "Stockfish 2000", "games": 40, "points": 32.5, "tc": "10+0.1", "date": "2026-12-16"},
     {"step": "3", "opponent": "Stockfish 2500", "games": 40, "points": 18.0, "tc": "10+0.1", "date": "2026-12-16"},
     {"step": "3", "opponent": "Stockfish 2400 (60+0.6)", "games": 28, "points": 15.5, "tc": "60+0.6", "date": "2026-12-16"},
-    {"step": "3", "opponent": "Stockfish 2700 (60+0.6)", "games": 28, "points": 8.0, "tc": "60+0.6", "date": "2026-12-16"}
+    {"step": "3", "opponent": "Stockfish 2700 (60+0.6)", "games": 28, "points": 8.0, "tc": "60+0.6", "date": "2026-12-16"},
+    {"step": "4a", "opponent": "Step 3 (SPRT, null move)", "games": 640, "points": 418.0, "tc": "10+0.1", "date": "2026-12-16"},
+    {"step": "4b", "opponent": "Step 4a (SPRT, LMR)", "games": 560, "points": 376.0, "tc": "10+0.1", "date": "2026-12-16"},
+    {"step": "4", "opponent": "Stockfish 2700 (60+0.6)", "games": 28, "points": 13.0, "tc": "60+0.6", "date": "2026-12-16"},
+    {"step": "4", "opponent": "Stockfish 2900 (60+0.6)", "games": 28, "points": 4.5, "tc": "60+0.6", "date": "2026-12-16"}
   ]
 }
