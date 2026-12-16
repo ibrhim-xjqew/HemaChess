@@ -1,0 +1,6 @@
+{
+  "matches": [
+    {"step": "2", "opponent": "Stockfish 1500", "games": 40, "points": 35.5, "tc": "10+0.1", "date": "2026-12-16"},
+    {"step": "2", "opponent": "Stockfish 2000", "games": 40, "points": 24.0, "tc": "10+0.1", "date": "2026-12-16"}
+  ]
+}

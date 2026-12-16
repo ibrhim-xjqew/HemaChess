@@ -1,0 +1,146 @@
+"""Documentation helpers: results chart, board diagrams and the "spiciest" game.
+
+  python tools/make_docs.py chart
+      Redraw docs/img/results.svg from docs/results.json.
+  python tools/make_docs.py spicy <pgn> <tag>
+      Find the Hema win with the biggest sustained material sacrifice; save the PGN to
+      docs/games/<tag>.pgn and diagrams to docs/img/<tag>_sac.svg and <tag>_final.svg.
+  python tools/make_docs.py board "<fen>" <name> [uci_arrow]
+      Save a board diagram to docs/img/<name>.svg.
+"""
+import json
+import sys
+from pathlib import Path
+
+import chess
+import chess.pgn
+import chess.svg
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
+IMG = DOCS / "img"
+GAMES = DOCS / "games"
+VALUES = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 0}
+
+# Reference palette (dataviz skill): one series -> slot 1; text inks; light surface.
+SERIES = "#257de0"
+TEXT, TEXT2, GRID, SURFACE = "#191919", "#666666", "#e0e0e0", "#ffffff"
+
+
+def material(board: chess.Board, color: bool) -> int:
+    return sum(VALUES[p.piece_type] for p in board.piece_map().values() if p.color == color)
+
+
+def board_svg(board: chess.Board, path: Path, move: chess.Move | None = None, flip=False):
+    arrows = [(move.from_square, move.to_square)] if move else []
+    path.write_text(chess.svg.board(board, size=420, arrows=arrows,
+                                    orientation=chess.BLACK if flip else chess.WHITE))
+
+
+def spicy(pgn_path: str, tag: str):
+    best = None  # (deficit, game, ply of sacrifice)
+    quickest = None  # fallback: shortest win
+    with open(pgn_path) as f:
+        while (game := chess.pgn.read_game(f)) is not None:
+            hema_white = game.headers["White"] == "Hema"
+            result = game.headers["Result"]
+            if result != ("1-0" if hema_white else "0-1"):
+                continue
+            n = sum(1 for _ in game.mainline_moves())
+            if quickest is None or n < quickest[0]:
+                quickest = (n, game)
+            me = chess.WHITE if hema_white else chess.BLACK
+            board = game.board()
+            diffs, moves = [], []
+            for mv in game.mainline_moves():
+                moves.append(mv)
+                board.push(mv)
+                diffs.append(material(board, me) - material(board, not me))
+            # A sacrifice: a Hema move (ply i) after which Hema stays >= 2 points below the
+            # material balance it had before that move, for the next 6 plies.
+            first = 0 if hema_white else 1
+            for i in range(first, len(diffs) - 6, 2):
+                before = diffs[i - 1] if i > 0 else 0
+                deficit = before - max(diffs[i:i + 6])
+                if deficit >= 2 and (best is None or deficit > best[0]):
+                    best = (deficit, game, i)
+    if best is None:
+        if quickest is None:
+            print("no wins found")
+            return
+        print("no sacrificial win found; using the quickest win")
+        # Highlight Hema's last move (the finishing blow).
+        n, game = quickest
+        best = (0, game, n - 1)
+    deficit, game, ply = best
+    GAMES.mkdir(parents=True, exist_ok=True)
+    IMG.mkdir(parents=True, exist_ok=True)
+    (GAMES / f"{tag}.pgn").write_text(str(game) + "\n")
+
+    hema_white = game.headers["White"] == "Hema"
+    board = game.board()
+    moves = list(game.mainline_moves())
+    sac_ply = ply
+    for mv in moves[:sac_ply]:
+        board.push(mv)
+    sac_move = moves[sac_ply]
+    sac_san = board.san(sac_move)
+    move_no = board.fullmove_number
+    board_svg(board, IMG / f"{tag}_sac.svg", sac_move, flip=not hema_white)
+    for mv in moves[sac_ply:]:
+        board.push(mv)
+    board_svg(board, IMG / f"{tag}_final.svg", flip=not hema_white)
+    print(json.dumps({
+        "white": game.headers["White"], "black": game.headers["Black"], "result": game.headers["Result"],
+        "opening_fen": game.headers.get("FEN", "startpos"), "plies": len(moves),
+        "sacrifice": f"{move_no}{'.' if hema_white else '...'} {sac_san}", "material_down": deficit,
+        "termination": game.headers.get("Termination", ""),
+    }, indent=1))
+
+
+def chart():
+    data = json.loads((DOCS / "results.json").read_text())
+    rows = data["matches"]
+    w, row_h, left, right, top = 640, 34, 230, 70, 56
+    h = top + row_h * len(rows) + 46
+    plot_w = w - left - right
+    x = lambda pct: left + plot_w * pct / 100
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
+           f'font-family="Segoe UI, Arial, sans-serif">',
+           f'<rect width="{w}" height="{h}" fill="{SURFACE}"/>',
+           f'<text x="16" y="26" font-size="16" font-weight="600" fill="{TEXT}">HemaChess match score by step</text>',
+           f'<text x="16" y="44" font-size="12" fill="{TEXT2}">Points scored (%), fastchess, balanced openings. 50% = equal strength.</text>']
+    for pct in (0, 25, 50, 75, 100):
+        out.append(f'<line x1="{x(pct)}" y1="{top - 4}" x2="{x(pct)}" y2="{top + row_h * len(rows)}" '
+                   f'stroke="{GRID}" stroke-width="1"/>')
+        out.append(f'<text x="{x(pct)}" y="{top + row_h * len(rows) + 18}" font-size="11" fill="{TEXT2}" '
+                   f'text-anchor="middle">{pct}%</text>')
+    for i, r in enumerate(rows):
+        y = top + i * row_h
+        pct = 100 * r["points"] / r["games"]
+        label = f'Step {r["step"]} vs {r["opponent"]}'
+        out.append(f'<text x="{left - 10}" y="{y + row_h / 2 + 4}" font-size="12" fill="{TEXT}" '
+                   f'text-anchor="end">{label}</text>')
+        out.append(f'<rect x="{left}" y="{y + 7}" width="{max(plot_w * pct / 100, 2):.1f}" height="{row_h - 14}" '
+                   f'rx="4" fill="{SERIES}"><title>{label}: {r["points"]}/{r["games"]} ({r["tc"]})</title></rect>')
+        out.append(f'<text x="{x(pct) + 6}" y="{y + row_h / 2 + 4}" font-size="12" fill="{TEXT}">'
+                   f'{r["points"]}/{r["games"]}</text>')
+    out.append(f'<line x1="{x(50)}" y1="{top - 4}" x2="{x(50)}" y2="{top + row_h * len(rows)}" '
+               f'stroke="{TEXT2}" stroke-width="1" stroke-dasharray="4 3"/>')
+    out.append("</svg>")
+    IMG.mkdir(parents=True, exist_ok=True)
+    (IMG / "results.svg").write_text("\n".join(out))
+    print("wrote", IMG / "results.svg")
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1]
+    if cmd == "chart":
+        chart()
+    elif cmd == "spicy":
+        spicy(sys.argv[2], sys.argv[3])
+    elif cmd == "board":
+        b = chess.Board(sys.argv[2])
+        mv = chess.Move.from_uci(sys.argv[4]) if len(sys.argv) > 4 else None
+        IMG.mkdir(parents=True, exist_ok=True)
+        board_svg(b, IMG / f"{sys.argv[3]}.svg", mv)

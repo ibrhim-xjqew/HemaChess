@@ -8,6 +8,14 @@
 ## Personality
 - Find the best score, then among moves within a margin (start at 0.3 to 0.5 pawns) pick the "spiciest": sacrifices, king attacks, traps where the opponent has only one good reply.
 - Never pick a clearly losing move.
+- Opening repertoire (via own opening book in step 6): White: Scotch Game (1.e4 e5 2.Nf3 Nc6 3.d4).
+  Black: Caro-Kann vs 1.e4, Modern Defense (...g6) otherwise. Leonhardt Gambit (exact line to confirm with user) related to the Scandinavian.
+  Prefer creative, risky, spicy lines over the sharpest theoretical main lines.
+
+## Workflow rules
+- Only one engine exe: build\hemachess.exe (the user loads it in En Croissant). Dev and baseline builds go in the scratchpad, never extra exes in the project.
+- Before replacing build\hemachess.exe, check whether it is running; if so, tell the user to stop playing first.
+- Keep docs/JOURNAL.md updated each step, with images (docs/img) and notable games (docs/games).
 
 ## About me
 - I know Python and C++, and took an intro AI course (COE 292).
