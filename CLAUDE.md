@@ -8,9 +8,12 @@
 ## Personality
 - Find the best score, then among moves within a margin (start at 0.3 to 0.5 pawns) pick the "spiciest": sacrifices, king attacks, traps where the opponent has only one good reply.
 - Never pick a clearly losing move.
-- Opening repertoire (via own opening book in step 6): White: Scotch Game (1.e4 e5 2.Nf3 Nc6 3.d4).
-  Black: Caro-Kann vs 1.e4, Modern Defense (...g6) otherwise. Leonhardt Gambit (exact line to confirm with user) related to the Scandinavian.
-  Prefer creative, risky, spicy lines over the sharpest theoretical main lines.
+- Opening repertoire (via own opening book in step 6). White plays 1.e4:
+  - vs 1...e5: Scotch Game 1.e4 e5 2.Nf3 Nc6 3.d4, incl. Scotch Gambit 3...exd4 4.Bc4
+  - vs 1...c5 (Sicilian): Smith-Morra Gambit 1.e4 c5 2.d4 cxd4 3.c3
+  - vs 1...d5 (Scandinavian): Leonhardt Gambit 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.b4
+  Black: Caro-Kann vs 1.e4, Modern Defense (...g6) vs everything else (assumed; user didn't object).
+  Prefer creative, risky, spicy lines (gambits) over the sharpest theoretical main lines.
 
 ## Workflow rules
 - Only one engine exe: build\hemachess.exe (the user loads it in En Croissant). Dev and baseline builds go in the scratchpad, never extra exes in the project.

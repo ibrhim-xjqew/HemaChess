@@ -92,3 +92,18 @@ transposition table, searches only about 3M nodes/s because quiescence generates
 | ![Before Rxe8#](img/step3_vs_sf2500_sac.svg) | ![Final](img/step3_vs_sf2500_final.svg) |
 
 Still no real sacrifices in its wins: personality comes in step 6.
+
+### Elo checkpoint after step 3
+
+Stockfish's `UCI_Elo` limiter is calibrated at 60s+0.6s and anchored to the CCRL engine rating list,
+so these games were played at that time control:
+
+| Opponent | Score | Performance |
+|---|---|---|
+| Stockfish 2400, 60+0.6 | 15.5/28 (55%) | about 2440 |
+| Stockfish 2700, 60+0.6 | 8/28 (29%) | about 2540 |
+| Stockfish 2500, 10+0.1 | 18/40 (45%) | about 2465 |
+| Stockfish 2000, 10+0.1 | 32.5/40 (81%) | about 2255 |
+
+**Estimate: about 2450 on the CCRL-style engine scale, give or take 100.** This is an engine rating,
+not a chess.com or FIDE rating.
