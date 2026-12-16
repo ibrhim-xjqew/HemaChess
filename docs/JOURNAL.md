@@ -63,3 +63,32 @@ stayed 2+ points down for 6 plies). It is a pure materialist for now; step 6 sho
 
 **Known limitations:** openings come from random 8-ply positions (sometimes odd), no
 transposition table, searches only about 3M nodes/s because quiescence generates all moves.
+
+## Step 3: Transposition table and move ordering (2026-12-16)
+
+**What:**
+- Transposition table (16 MB default, UCI `Hash` option now works): stores score, depth, bound
+  and best move per position; cuts off in non-PV nodes, and its move is searched first.
+- Move ordering: TT move, then captures (MVV-LVA), killer moves (2 per ply), then quiet moves by
+  history score (bonus for moves that cause cutoffs, penalty for those that didn't).
+- Quiescence uses a new captures-only generator (checked against the full generator in the perft suite).
+
+**Tests:**
+
+| Test | Result |
+|---|---|
+| Perft suite + capture-generator check | all pass |
+| Forced mates vs Stockfish | 7/7 match |
+| Bench depth 8 (tree size) | 85.6M nodes, was 482.6M in step 2 (5.6x smaller) |
+| **SPRT vs step 2**, 10+0.1 | **H1 accepted, +282 ± 42 Elo**, 304/364 (270 W, 26 L, 68 D) |
+| 40 games vs Stockfish 2000 | 32.5/40 (81%) |
+| 40 games vs Stockfish 2500 | 18/40 (45%, about −35 Elo, roughly even) |
+| Bench depth 6 signature | 3,962,229 nodes |
+
+**Showcase game:** [Hema vs Stockfish 2500](games/step3_vs_sf2500.pgn), won with 30. Rxe8#.
+
+| Finishing move | Final position |
+|---|---|
+| ![Before Rxe8#](img/step3_vs_sf2500_sac.svg) | ![Final](img/step3_vs_sf2500_final.svg) |
+
+Still no real sacrifices in its wins: personality comes in step 6.

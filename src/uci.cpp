@@ -8,6 +8,7 @@
 #include "movegen.h"
 #include "perft.h"
 #include "search.h"
+#include "tt.h"
 
 namespace {
 
@@ -71,8 +72,10 @@ void cmd_setoption(std::istringstream& in) {
     in >> token;  // "name"
     while (in >> token && token != "value") name += (name.empty() ? "" : " ") + token;
     in >> value;
-    if (name == "Move Overhead" && !value.empty()) g_move_overhead = std::stoi(value);
-    // Hash and Threads are accepted but unused until the transposition table exists.
+    if (value.empty()) return;
+    if (name == "Move Overhead") g_move_overhead = std::stoi(value);
+    else if (name == "Hash") TT.resize(std::stoi(value));
+    // Threads is accepted but ignored (single-threaded search).
 }
 
 }  // namespace
@@ -85,7 +88,7 @@ void uci_loop() {
         cmd.clear();
         in >> cmd;
         if (cmd == "uci") {
-            std::cout << "id name HemaChess 0.2\nid author Hema\n"
+            std::cout << "id name HemaChess 0.3\nid author Hema\n"
                       << "option name Hash type spin default 16 min 1 max 4096\n"
                       << "option name Threads type spin default 1 min 1 max 1\n"
                       << "option name Move Overhead type spin default 30 min 0 max 5000\n"
@@ -97,6 +100,7 @@ void uci_loop() {
         } else if (cmd == "ucinewgame") {
             stop_search();
             pos.set_fen(START_FEN);
+            clear_search_state();
         } else if (cmd == "position") {
             stop_search();
             cmd_position(pos, in);

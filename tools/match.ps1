@@ -8,10 +8,11 @@ param(
     [string]$Tc = "10+0.1",
     [int]$Rounds = 50,
     [int]$Concurrency = 7,
-    [switch]$Sprt
+    [switch]$Sprt,
+    [string]$New = ""      # engine under test; default build\hemachess.exe
 )
 $root = Split-Path $PSScriptRoot -Parent
-$new = "$root\build\hemachess.exe"
+$new = if ($New) { (Resolve-Path $New).Path } else { "$root\build\hemachess.exe" }
 New-Item -ItemType Directory -Force "$root\build\matches" | Out-Null
 
 if ($Base) {

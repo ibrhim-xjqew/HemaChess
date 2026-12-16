@@ -4,12 +4,14 @@
 #include "eval.h"
 #include "perft.h"
 #include "position.h"
+#include "tt.h"
 #include "uci.h"
 
 int main(int argc, char* argv[]) {
     init_bitboards();
     init_zobrist();
     init_eval();
+    TT.resize(16);  // MB; UCI "Hash" option changes it
 
     // Command-line modes for tests:
     //   hemachess perftsuite [quick]

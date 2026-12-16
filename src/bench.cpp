@@ -31,6 +31,7 @@ uint64_t run_bench(int depth) {
     Position pos;
     for (const char* fen : BENCH_FENS) {
         pos.set_fen(fen);
+        clear_search_state();  // same result every run
         SearchResult r = search(pos, limits, false, false);
         total += r.nodes;
     }

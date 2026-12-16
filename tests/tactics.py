@@ -3,6 +3,7 @@ and win material in simple "free piece" positions.
 
 Usage: python tests/tactics.py [movetime_ms]
 """
+import os
 import sys
 from pathlib import Path
 
@@ -10,7 +11,7 @@ import chess
 import chess.engine
 
 ROOT = Path(__file__).resolve().parent.parent
-ENGINE = ROOT / "build" / "hemachess.exe"
+ENGINE = Path(os.environ.get("HEMA_ENGINE", ROOT / "build" / "hemachess.exe"))
 STOCKFISH = ROOT / "tools" / "bin" / "stockfish.exe"
 
 MATES = [

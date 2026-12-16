@@ -1,4 +1,5 @@
 #include "perft.h"
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 #include "movegen.h"
@@ -36,6 +37,31 @@ void perft_divide(Position& pos, int depth) {
 }
 
 namespace {
+
+// Walks the tree and checks generate_captures == legal moves filtered to captures/queen promos.
+bool check_capture_gen(Position& pos, int depth) {
+    MoveList all, caps;
+    generate_legal(pos, all);
+    generate_captures(pos, caps);
+    int expected = 0;
+    for (Move m : all) {
+        // Captures, plus queen promotions; under-promotions (even capturing ones) are left out.
+        bool want = is_promo(m) ? promo_type(m) == QUEEN : is_capture(m);
+        if (!want) continue;
+        ++expected;
+        if (std::find(caps.begin(), caps.end(), m) == caps.end()) return false;
+    }
+    if (expected != caps.size) return false;
+    if (depth == 0) return true;
+    for (Move m : all) {
+        pos.make_move(m);
+        bool ok = check_capture_gen(pos, depth - 1);
+        pos.unmake_move(m);
+        if (!ok) return false;
+    }
+    return true;
+}
+
 struct PerftCase {
     const char* fen;
     int depth, quick_depth;
@@ -75,6 +101,10 @@ bool run_perft_suite(bool quick) {
             if (!ok || d == maxd)
                 std::cout << (ok ? "ok   " : "FAIL ") << "d" << d << " " << n
                           << (ok ? "" : " expected " + std::to_string(c.nodes[d])) << "  " << c.fen << "\n";
+        }
+        if (!check_capture_gen(pos, 3)) {
+            std::cout << "FAIL capture generator mismatch: " << c.fen << "\n";
+            all_ok = false;
         }
         if (pos.fen() != c.fen || pos.key() != pos.compute_key()) {
             std::cout << "FAIL make/unmake did not restore position: " << c.fen << "\n";

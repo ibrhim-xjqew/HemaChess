@@ -1,6 +1,9 @@
 {
   "matches": [
     {"step": "2", "opponent": "Stockfish 1500", "games": 40, "points": 35.5, "tc": "10+0.1", "date": "2026-12-16"},
-    {"step": "2", "opponent": "Stockfish 2000", "games": 40, "points": 24.0, "tc": "10+0.1", "date": "2026-12-16"}
+    {"step": "2", "opponent": "Stockfish 2000", "games": 40, "points": 24.0, "tc": "10+0.1", "date": "2026-12-16"},
+    {"step": "3", "opponent": "Step 2 (SPRT)", "games": 364, "points": 304.0, "tc": "10+0.1", "date": "2026-12-16"},
+    {"step": "3", "opponent": "Stockfish 2000", "games": 40, "points": 32.5, "tc": "10+0.1", "date": "2026-12-16"},
+    {"step": "3", "opponent": "Stockfish 2500", "games": 40, "points": 18.0, "tc": "10+0.1", "date": "2026-12-16"}
   ]
 }

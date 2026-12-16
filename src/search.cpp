@@ -1,13 +1,16 @@
-// Iterative deepening, PVS alpha-beta, quiescence search.
+// Iterative deepening, PVS alpha-beta, quiescence search, transposition table,
+// move ordering (TT move, MVV-LVA captures, killers, history).
 #include "search.h"
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include <sstream>
 #include <thread>
 #include "eval.h"
 #include "movegen.h"
+#include "tt.h"
 
 std::atomic<bool> g_stop{false};
 int g_move_overhead = 30;
@@ -18,6 +21,20 @@ constexpr int INF = 32000;
 constexpr int MATE_BOUND = MATE - MAX_PLY;
 using Clock = std::chrono::steady_clock;
 
+// Quiet-move history, kept between searches of the same game: [color][from][to].
+int History[2][64][64];
+
+void update_history(int& h, int bonus) {
+    h += bonus - h * std::abs(bonus) / 16384;  // "gravity": stays within +-16384
+}
+
+// Move ordering buckets
+constexpr int ORDER_ROOT = 1 << 26;
+constexpr int ORDER_TT = 1 << 25;
+constexpr int ORDER_CAPTURE = 1 << 22;
+constexpr int ORDER_KILLER = 1 << 21;
+constexpr int ORDER_UNDERPROMO = -(1 << 22);
+
 struct Searcher {
     Position pos;
     SearchLimits limits;
@@ -25,10 +42,11 @@ struct Searcher {
     int64_t soft_ms = 0, hard_ms = 0;  // 0 = no time limit
     uint64_t nodes = 0;
     bool stopped = false;
-    Move root_best = NO_MOVE;          // best move of the last completed iteration, ordered first
+    Move root_best = NO_MOVE;          // best move of the last completed iteration
 
     Move pv[MAX_PLY + 1][MAX_PLY + 1];
     int pv_len[MAX_PLY + 1];
+    Move killers[MAX_PLY + 1][2] = {};
 
     int64_t elapsed() const {
         return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count();
@@ -41,21 +59,25 @@ struct Searcher {
             stopped = true;
     }
 
-    // Higher = searched earlier. Captures by MVV-LVA, queen promotions first.
-    int score_move(Move m) const {
-        if (m == root_best) return 1 << 20;
-        int s = 0;
-        if (is_capture(m)) {
-            PieceType victim = move_flag(m) == EP_CAPTURE ? PAWN : type_of(pos.piece_on(to_sq(m)));
-            PieceType attacker = type_of(pos.piece_on(from_sq(m)));
-            s += 10000 + victim * 10 - attacker;
-        }
-        if (is_promo(m)) s += promo_type(m) == QUEEN ? 20000 : -1000;
-        return s;
+    int capture_score(Move m) const {
+        PieceType victim = move_flag(m) == EP_CAPTURE ? PAWN : type_of(pos.piece_on(to_sq(m)));
+        PieceType attacker = type_of(pos.piece_on(from_sq(m)));
+        return victim * 16 - attacker;  // MVV-LVA
     }
 
-    void order(MoveList& list, int* scores) const {
-        for (int i = 0; i < list.size; ++i) scores[i] = score_move(list.moves[i]);
+    int score_move(Move m, Move tt_move, int ply) const {
+        if (ply == 0 && m == root_best) return ORDER_ROOT;
+        if (m == tt_move) return ORDER_TT;
+        if (is_promo(m) && promo_type(m) != QUEEN) return ORDER_UNDERPROMO;
+        if (is_capture(m) || is_promo(m))
+            return ORDER_CAPTURE + (is_promo(m) ? 1000 : 0) + (is_capture(m) ? capture_score(m) : 0);
+        if (m == killers[ply][0]) return ORDER_KILLER + 1;
+        if (m == killers[ply][1]) return ORDER_KILLER;
+        return History[pos.side_to_move()][from_sq(m)][to_sq(m)];
+    }
+
+    void order(MoveList& list, int* scores, Move tt_move, int ply) const {
+        for (int i = 0; i < list.size; ++i) scores[i] = score_move(list.moves[i], tt_move, ply);
     }
 
     // Selection sort step: bring the best remaining move to index i.
@@ -67,13 +89,27 @@ struct Searcher {
         std::swap(scores[i], scores[best]);
     }
 
+    static bool tt_cutoff(const TTEntry* e, int score, int alpha, int beta) {
+        return e->bound == BOUND_EXACT
+            || (e->bound == BOUND_LOWER && score >= beta)
+            || (e->bound == BOUND_UPPER && score <= alpha);
+    }
+
     int qsearch(int alpha, int beta, int ply) {
         if ((++nodes & 2047) == 0) check_limits();
         if (stopped) return 0;
         if (pos.is_draw()) return 0;
         if (ply >= MAX_PLY) return evaluate(pos);
 
+        const bool pv_node = beta - alpha > 1;
+        const TTEntry* tte = TT.probe(pos.key());
+        if (tte && !pv_node) {
+            int s = score_from_tt(tte->score, ply);
+            if (tt_cutoff(tte, s, alpha, beta)) return s;
+        }
+
         const bool in_check = pos.in_check();
+        const int alpha_orig = alpha;
         int best = -INF;
         if (!in_check) {  // stand pat: we may decline all captures
             best = evaluate(pos);
@@ -81,17 +117,18 @@ struct Searcher {
             alpha = std::max(alpha, best);
         }
 
+        // Out of check: captures and queen promotions. In check: all evasions.
         MoveList list;
-        generate_legal(pos, list);
+        if (in_check) generate_legal(pos, list);
+        else generate_captures(pos, list);
         if (in_check && list.size == 0) return -MATE + ply;
 
         int scores[256];
-        order(list, scores);
+        order(list, scores, tte ? tte->move : NO_MOVE, ply);
+        Move best_move = NO_MOVE;
         for (int i = 0; i < list.size; ++i) {
             pick(list, scores, i);
             Move m = list.moves[i];
-            // Out of check: only captures and queen promotions. In check: all evasions.
-            if (!in_check && !is_capture(m) && !(is_promo(m) && promo_type(m) == QUEEN)) continue;
 
             pos.make_move(m);
             int score = -qsearch(-beta, -alpha, ply + 1);
@@ -102,10 +139,14 @@ struct Searcher {
                 best = score;
                 if (score > alpha) {
                     alpha = score;
+                    best_move = m;
                     if (score >= beta) break;
                 }
             }
         }
+
+        Bound bound = best >= beta ? BOUND_LOWER : best > alpha_orig ? BOUND_EXACT : BOUND_UPPER;
+        TT.store(pos.key(), best_move, score_to_tt(best, ply), 0, bound);
         return best;
     }
 
@@ -118,6 +159,7 @@ struct Searcher {
         if ((++nodes & 2047) == 0) check_limits();
         if (stopped) return 0;
 
+        const bool pv_node = beta - alpha > 1;
         if (ply > 0) {
             if (pos.is_draw()) return 0;
             if (ply >= MAX_PLY) return evaluate(pos);
@@ -127,16 +169,31 @@ struct Searcher {
             if (alpha >= beta) return alpha;
         }
 
+        // Transposition table: reuse an earlier result (not in PV nodes, to keep the PV intact).
+        const TTEntry* tte = TT.probe(pos.key());
+        const Move tt_move = tte ? tte->move : NO_MOVE;
+        if (tte && !pv_node && tte->depth >= depth) {
+            int s = score_from_tt(tte->score, ply);
+            if (tt_cutoff(tte, s, alpha, beta)) return s;
+        }
+
         MoveList list;
         generate_legal(pos, list);
         if (list.size == 0) return in_check ? -MATE + ply : 0;
 
         int scores[256];
-        order(list, scores);
+        order(list, scores, tt_move, ply);
+        const int alpha_orig = alpha;
+        const Color us = pos.side_to_move();
         int best = -INF;
+        Move best_move = NO_MOVE;
+        Move quiets[256];
+        int num_quiets = 0;
+
         for (int i = 0; i < list.size; ++i) {
             pick(list, scores, i);
             Move m = list.moves[i];
+            const bool quiet = !is_capture(m) && !is_promo(m);
 
             pos.make_move(m);
             int score;
@@ -154,13 +211,31 @@ struct Searcher {
                 best = score;
                 if (score > alpha) {
                     alpha = score;
+                    best_move = m;
                     pv[ply][ply] = m;
                     for (int j = ply + 1; j < pv_len[ply + 1]; ++j) pv[ply][j] = pv[ply + 1][j];
                     pv_len[ply] = pv_len[ply + 1];
-                    if (score >= beta) break;
+
+                    if (score >= beta) {
+                        if (quiet) {  // remember quiet moves that refute the opponent's play
+                            if (killers[ply][0] != m) {
+                                killers[ply][1] = killers[ply][0];
+                                killers[ply][0] = m;
+                            }
+                            int bonus = std::min(depth * depth, 1200);
+                            update_history(History[us][from_sq(m)][to_sq(m)], bonus);
+                            for (int q = 0; q < num_quiets; ++q)  // and punish the ones that didn't
+                                update_history(History[us][from_sq(quiets[q])][to_sq(quiets[q])], -bonus);
+                        }
+                        break;
+                    }
                 }
             }
+            if (quiet) quiets[num_quiets++] = m;
         }
+
+        Bound bound = best >= beta ? BOUND_LOWER : best > alpha_orig ? BOUND_EXACT : BOUND_UPPER;
+        TT.store(pos.key(), best_move, score_to_tt(best, ply), depth, bound);
         return best;
     }
 
@@ -189,6 +264,11 @@ std::string score_str(int score) {
 
 }  // namespace
 
+void clear_search_state() {
+    TT.clear();
+    std::memset(History, 0, sizeof(History));
+}
+
 SearchResult search(Position pos, const SearchLimits& limits, bool verbose, bool print_best) {
     auto s = std::make_unique<Searcher>();  // large PV table: keep off the stack
     s->pos = pos;
@@ -216,7 +296,8 @@ SearchResult search(Position pos, const SearchLimits& limits, bool verbose, bool
             int64_t ms = s->elapsed();
             std::ostringstream info;
             info << "info depth " << depth << " score " << score_str(score) << " nodes " << s->nodes
-                 << " nps " << s->nodes * 1000 / std::max<int64_t>(ms, 1) << " time " << ms << " pv";
+                 << " nps " << s->nodes * 1000 / std::max<int64_t>(ms, 1) << " hashfull " << TT.hashfull()
+                 << " time " << ms << " pv";
             for (int i = 0; i < s->pv_len[0]; ++i) info << " " << move_to_uci(s->pv[0][i]);
             std::cout << info.str() << std::endl;
         }

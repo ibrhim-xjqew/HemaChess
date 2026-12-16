@@ -26,5 +26,8 @@ constexpr int MAX_PLY = 128;
 extern std::atomic<bool> g_stop;
 extern int g_move_overhead;  // ms
 
+// Clears the transposition table and move-ordering history (new game).
+void clear_search_state();
+
 // Runs iterative deepening on a copy of pos. Prints UCI info lines (and bestmove if print_best).
 SearchResult search(Position pos, const SearchLimits& limits, bool verbose, bool print_best);

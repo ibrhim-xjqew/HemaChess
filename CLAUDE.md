@@ -59,5 +59,10 @@ MVV-LVA ordering, draw detection (50-move, repetition, bare minors). Eval: hand-
 - `python tests\tactics.py`: mates must match Stockfish.
 - `.\tools\match.ps1 -Elo 2000` or `-Base old.exe [-Sprt]`: fastchess matches with tools/openings.epd (made by tools/make_openings.py).
 Step 2 results at 10+0.1: 35.5/40 vs SF UCI_Elo 1500, 24/40 vs SF UCI_Elo 2000 (about +70, big error bars). No time losses.
-Note: En Croissant locks build\hemachess.exe while loaded; rename it aside (allowed while running) to rebuild.
-Next: step 3 (transposition table, killer/history move ordering).
+Note: En Croissant locks build\hemachess.exe while loaded; ask the user to stop playing instead of renaming it.
+
+Step 3 done: TT (Hash option), TT-move/MVV-LVA/killers/history ordering, captures-only qsearch generator.
+SPRT vs step 2: +282 ± 42. 32.5/40 vs SF 2000, 18/40 vs SF 2500. Bench depth 6 = 3,962,229 nodes.
+Testing flow: build dev in scratchpad (`cmake -B <scratchpad>\build-dev`), `$env:HEMA_ENGINE` for tactics.py,
+`tools\match.ps1 -New <dev exe> -Base <old exe> -Sprt`, then rebuild build\hemachess.exe only when the user isn't playing.
+Next: step 4 (null move pruning, late move reductions).

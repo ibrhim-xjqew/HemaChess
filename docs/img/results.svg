@@ -1,22 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 170" width="640" height="170" font-family="Segoe UI, Arial, sans-serif">
-<rect width="640" height="170" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 272" width="640" height="272" font-family="Segoe UI, Arial, sans-serif">
+<rect width="640" height="272" fill="#ffffff"/>
 <text x="16" y="26" font-size="16" font-weight="600" fill="#191919">HemaChess match score by step</text>
 <text x="16" y="44" font-size="12" fill="#666666">Points scored (%), fastchess, balanced openings. 50% = equal strength.</text>
-<line x1="230.0" y1="52" x2="230.0" y2="124" stroke="#e0e0e0" stroke-width="1"/>
-<text x="230.0" y="142" font-size="11" fill="#666666" text-anchor="middle">0%</text>
-<line x1="315.0" y1="52" x2="315.0" y2="124" stroke="#e0e0e0" stroke-width="1"/>
-<text x="315.0" y="142" font-size="11" fill="#666666" text-anchor="middle">25%</text>
-<line x1="400.0" y1="52" x2="400.0" y2="124" stroke="#e0e0e0" stroke-width="1"/>
-<text x="400.0" y="142" font-size="11" fill="#666666" text-anchor="middle">50%</text>
-<line x1="485.0" y1="52" x2="485.0" y2="124" stroke="#e0e0e0" stroke-width="1"/>
-<text x="485.0" y="142" font-size="11" fill="#666666" text-anchor="middle">75%</text>
-<line x1="570.0" y1="52" x2="570.0" y2="124" stroke="#e0e0e0" stroke-width="1"/>
-<text x="570.0" y="142" font-size="11" fill="#666666" text-anchor="middle">100%</text>
+<line x1="230.0" y1="52" x2="230.0" y2="226" stroke="#e0e0e0" stroke-width="1"/>
+<text x="230.0" y="244" font-size="11" fill="#666666" text-anchor="middle">0%</text>
+<line x1="315.0" y1="52" x2="315.0" y2="226" stroke="#e0e0e0" stroke-width="1"/>
+<text x="315.0" y="244" font-size="11" fill="#666666" text-anchor="middle">25%</text>
+<line x1="400.0" y1="52" x2="400.0" y2="226" stroke="#e0e0e0" stroke-width="1"/>
+<text x="400.0" y="244" font-size="11" fill="#666666" text-anchor="middle">50%</text>
+<line x1="485.0" y1="52" x2="485.0" y2="226" stroke="#e0e0e0" stroke-width="1"/>
+<text x="485.0" y="244" font-size="11" fill="#666666" text-anchor="middle">75%</text>
+<line x1="570.0" y1="52" x2="570.0" y2="226" stroke="#e0e0e0" stroke-width="1"/>
+<text x="570.0" y="244" font-size="11" fill="#666666" text-anchor="middle">100%</text>
 <text x="220" y="77.0" font-size="12" fill="#191919" text-anchor="end">Step 2 vs Stockfish 1500</text>
 <rect x="230" y="63" width="301.8" height="20" rx="4" fill="#257de0"><title>Step 2 vs Stockfish 1500: 35.5/40 (10+0.1)</title></rect>
 <text x="537.75" y="77.0" font-size="12" fill="#191919">35.5/40</text>
 <text x="220" y="111.0" font-size="12" fill="#191919" text-anchor="end">Step 2 vs Stockfish 2000</text>
 <rect x="230" y="97" width="204.0" height="20" rx="4" fill="#257de0"><title>Step 2 vs Stockfish 2000: 24.0/40 (10+0.1)</title></rect>
 <text x="440.0" y="111.0" font-size="12" fill="#191919">24.0/40</text>
-<line x1="400.0" y1="52" x2="400.0" y2="124" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="220" y="145.0" font-size="12" fill="#191919" text-anchor="end">Step 3 vs Step 2 (SPRT)</text>
+<rect x="230" y="131" width="284.0" height="20" rx="4" fill="#257de0"><title>Step 3 vs Step 2 (SPRT): 304.0/364 (10+0.1)</title></rect>
+<text x="519.9560439560439" y="145.0" font-size="12" fill="#191919">304.0/364</text>
+<text x="220" y="179.0" font-size="12" fill="#191919" text-anchor="end">Step 3 vs Stockfish 2000</text>
+<rect x="230" y="165" width="276.2" height="20" rx="4" fill="#257de0"><title>Step 3 vs Stockfish 2000: 32.5/40 (10+0.1)</title></rect>
+<text x="512.25" y="179.0" font-size="12" fill="#191919">32.5/40</text>
+<text x="220" y="213.0" font-size="12" fill="#191919" text-anchor="end">Step 3 vs Stockfish 2500</text>
+<rect x="230" y="199" width="153.0" height="20" rx="4" fill="#257de0"><title>Step 3 vs Stockfish 2500: 18.0/40 (10+0.1)</title></rect>
+<text x="389.0" y="213.0" font-size="12" fill="#191919">18.0/40</text>
+<line x1="400.0" y1="52" x2="400.0" y2="226" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
 </svg>
