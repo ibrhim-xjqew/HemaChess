@@ -2,10 +2,25 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <thread>
+#include "bench.h"
+#include "eval.h"
 #include "movegen.h"
 #include "perft.h"
+#include "search.h"
 
 namespace {
+
+std::thread search_thread;
+
+void wait_for_search() {
+    if (search_thread.joinable()) search_thread.join();
+}
+
+void stop_search() {
+    g_stop = true;
+    wait_for_search();
+}
 
 void cmd_position(Position& pos, std::istringstream& in) {
     std::string token, fen;
@@ -27,6 +42,7 @@ void cmd_position(Position& pos, std::istringstream& in) {
 }
 
 void cmd_go(Position& pos, std::istringstream& in) {
+    SearchLimits limits;
     std::string token;
     while (in >> token) {
         if (token == "perft") {
@@ -35,11 +51,28 @@ void cmd_go(Position& pos, std::istringstream& in) {
             perft_divide(pos, depth);
             return;
         }
+        if (token == "wtime") in >> limits.time[WHITE];
+        else if (token == "btime") in >> limits.time[BLACK];
+        else if (token == "winc") in >> limits.inc[WHITE];
+        else if (token == "binc") in >> limits.inc[BLACK];
+        else if (token == "movestogo") in >> limits.movestogo;
+        else if (token == "movetime") in >> limits.movetime;
+        else if (token == "depth") in >> limits.depth;
+        else if (token == "nodes") in >> limits.nodes;
+        else if (token == "infinite") limits.infinite = true;
     }
-    // No search yet: play the first legal move so the engine can be loaded in a GUI.
-    MoveList list;
-    generate_legal(pos, list);
-    std::cout << "bestmove " << move_to_uci(list.size ? list.moves[0] : NO_MOVE) << std::endl;
+    stop_search();
+    g_stop = false;
+    search_thread = std::thread([pos, limits] { search(pos, limits, true, true); });
+}
+
+void cmd_setoption(std::istringstream& in) {
+    std::string token, name, value;
+    in >> token;  // "name"
+    while (in >> token && token != "value") name += (name.empty() ? "" : " ") + token;
+    in >> value;
+    if (name == "Move Overhead" && !value.empty()) g_move_overhead = std::stoi(value);
+    // Hash and Threads are accepted but unused until the transposition table exists.
 }
 
 }  // namespace
@@ -52,23 +85,40 @@ void uci_loop() {
         cmd.clear();
         in >> cmd;
         if (cmd == "uci") {
-            std::cout << "id name HemaChess 0.1\nid author Hema\nuciok" << std::endl;
+            std::cout << "id name HemaChess 0.2\nid author Hema\n"
+                      << "option name Hash type spin default 16 min 1 max 4096\n"
+                      << "option name Threads type spin default 1 min 1 max 1\n"
+                      << "option name Move Overhead type spin default 30 min 0 max 5000\n"
+                      << "uciok" << std::endl;
         } else if (cmd == "isready") {
             std::cout << "readyok" << std::endl;
+        } else if (cmd == "setoption") {
+            cmd_setoption(in);
         } else if (cmd == "ucinewgame") {
+            stop_search();
             pos.set_fen(START_FEN);
         } else if (cmd == "position") {
+            stop_search();
             cmd_position(pos, in);
         } else if (cmd == "go") {
             cmd_go(pos, in);
+        } else if (cmd == "stop") {
+            stop_search();
         } else if (cmd == "d") {
             std::cout << pos.to_string() << std::flush;
+        } else if (cmd == "eval") {
+            std::cout << "eval " << evaluate(pos) << " (side to move)" << std::endl;
         } else if (cmd == "perftsuite") {
             std::string arg;
             in >> arg;
             run_perft_suite(arg == "quick");
+        } else if (cmd == "bench") {
+            int depth = 0;
+            in >> depth;
+            run_bench(depth);
         } else if (cmd == "quit") {
             break;
         }
     }
+    stop_search();
 }

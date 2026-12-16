@@ -1,4 +1,5 @@
 #include "position.h"
+#include <algorithm>
 #include <sstream>
 
 namespace Zobrist {
@@ -158,6 +159,19 @@ Key Position::compute_key() const {
     if (st.ep != NO_SQ) k ^= Zobrist::ep[file_of(st.ep)];
     if (stm == BLACK) k ^= Zobrist::side;
     return k;
+}
+
+bool Position::is_draw() const {
+    if (st.halfmove >= 100) return true;
+
+    // history[size-2], [size-4], ... are earlier positions with the same side to move.
+    int n = std::min<int>(st.halfmove, int(history.size()));
+    for (int i = 2; i <= n; i += 2)
+        if (history[history.size() - i].key == st.key) return true;
+
+    Bitboard heavy = bb[W_PAWN] | bb[B_PAWN] | bb[W_ROOK] | bb[B_ROOK] | bb[W_QUEEN] | bb[B_QUEEN];
+    Bitboard minors = bb[W_KNIGHT] | bb[B_KNIGHT] | bb[W_BISHOP] | bb[B_BISHOP];
+    return !heavy && popcount(minors) <= 1;
 }
 
 Bitboard Position::attackers_to(int s, Bitboard o) const {

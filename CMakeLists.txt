@@ -17,6 +17,8 @@ add_link_options(-static)
 
 file(GLOB ENGINE_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 add_executable(hemachess ${ENGINE_SOURCES})
+find_package(Threads REQUIRED)
+target_link_libraries(hemachess PRIVATE Threads::Threads)
 
 enable_testing()
 add_test(NAME perft_suite COMMAND hemachess perftsuite)

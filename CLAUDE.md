@@ -43,5 +43,13 @@ GUI: En Croissant installed.
 Step 1 done: bitboards (magics searched at startup), legal movegen, make/unmake, Zobrist keys. Perft verified:
 - `build\hemachess.exe perftsuite [quick]` (also `ctest --test-dir build`): 6 standard positions, about 610M nodes, about 170 Mnps.
 - `python tests\perft_check.py [n] [depth]`: divide cross-check against python-chess on random positions.
-UCI handles uci, isready, position, `go perft N`, `d`. Plain `go` plays the first legal move (no search yet).
-Next: step 2 (alpha-beta, iterative deepening, quiescence, basic eval, time management).
+
+Step 2 done: iterative deepening, PVS alpha-beta, check extension, mate distance pruning, quiescence (captures, queen promos, check evasions),
+MVV-LVA ordering, draw detection (50-move, repetition, bare minors). Eval: hand-made tapered material + formula PSTs + mobility + bishop pair
+(src/eval.cpp, to be replaced by Texel tuning in step 5). Search runs in a thread so UCI `stop` works; time = left/30 + 0.75*inc, hard cap 3x.
+- `hemachess bench [depth]`: fixed-depth node count signature (depth 6 = 17,711,468 nodes at step 2).
+- `python tests\tactics.py`: mates must match Stockfish.
+- `.\tools\match.ps1 -Elo 2000` or `-Base old.exe [-Sprt]`: fastchess matches with tools/openings.epd (made by tools/make_openings.py).
+Step 2 results at 10+0.1: 35.5/40 vs SF UCI_Elo 1500, 24/40 vs SF UCI_Elo 2000 (about +70, big error bars). No time losses.
+Note: En Croissant locks build\hemachess.exe while loaded; rename it aside (allowed while running) to rebuild.
+Next: step 3 (transposition table, killer/history move ordering).

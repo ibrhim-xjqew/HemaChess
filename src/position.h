@@ -40,6 +40,9 @@ public:
     bool is_attacked(int s, Color by, Bitboard occupancy) const;
     bool in_check() const { return is_attacked(king_sq(stm), ~stm, occupied()); }
 
+    // Fifty-move rule, repetition (any earlier occurrence), or bare minor pieces.
+    bool is_draw() const;
+
 private:
     void put(Piece p, int s);
     void remove(int s);

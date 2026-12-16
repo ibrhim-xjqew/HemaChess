@@ -1,5 +1,7 @@
 #include <string>
+#include "bench.h"
 #include "bitboard.h"
+#include "eval.h"
 #include "perft.h"
 #include "position.h"
 #include "uci.h"
@@ -7,10 +9,20 @@
 int main(int argc, char* argv[]) {
     init_bitboards();
     init_zobrist();
+    init_eval();
 
-    // Command-line mode for tests: hemachess perftsuite [quick]
-    if (argc > 1 && std::string(argv[1]) == "perftsuite")
-        return run_perft_suite(argc > 2 && std::string(argv[2]) == "quick") ? 0 : 1;
+    // Command-line modes for tests:
+    //   hemachess perftsuite [quick]
+    //   hemachess bench [depth]
+    if (argc > 1) {
+        std::string mode = argv[1];
+        if (mode == "perftsuite")
+            return run_perft_suite(argc > 2 && std::string(argv[2]) == "quick") ? 0 : 1;
+        if (mode == "bench") {
+            run_bench(argc > 2 ? std::stoi(argv[2]) : 0);
+            return 0;
+        }
+    }
 
     uci_loop();
     return 0;
