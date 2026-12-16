@@ -1,0 +1,8 @@
+build/
+tools/bin/
+*.pgn
+*.log
+__pycache__/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
