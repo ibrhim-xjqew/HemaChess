@@ -157,14 +157,17 @@ open file +0.5 in the middlegame; bishop pair +0.74 in the endgame.
 | Perft, colour-mirror symmetry (500 positions), forced mates | all pass |
 | Speed | about 2.1–2.6M nodes/s (was about 3.5M: richer eval) |
 | **SPRT vs step 4**, 10+0.1 | **+87 ± 22 Elo**, 498.5/800 (445 W, 248 L, 107 D) |
+| **Step 5 vs step 4, 60+0.6** | **+77 ± 32 Elo**, 243.5/400 (217 W, 130 L, 53 D) |
 | Stockfish 2700, 60+0.6 | 12/28 (step 4: 13/28) |
 | Stockfish 2900, 60+0.6 | 3/28 (step 4: 4.5/28) |
 | Bench depth 8 signature | 1,739,138 nodes |
 
 **Honest note:** the SPRT (800 games) is the reliable number. The Stockfish samples (56 games, about
 ±140 Elo each) are too small to show an 87-point gain, and came out slightly lower than step 4's; the
-difference is within noise. A direct step 5 vs step 4 check at 60+0.6 would confirm the gain holds at
-longer time controls.
+difference is within noise. A direct step 5 vs step 4 match at 60+0.6 settled it: +77 ± 32 over
+400 games (87 minutes), close to the +87 at 10+0.1. The SPRT hit its 400-game cap just short of a
+formal pass (LLR 2.45 of 2.94), but even the low end of the error bar is about +45. The tuning
+holds at rapid-style time controls.
 
 **Showcase game:** [Stockfish 2700 vs Hema](games/step5_vs_sf2700.pgn), Hema (Black) mates with 23... Rc5#.
 
