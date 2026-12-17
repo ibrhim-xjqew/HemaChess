@@ -37,12 +37,50 @@ def board_svg(board: chess.Board, path: Path, move: chess.Move | None = None, fl
                                     orientation=chess.BLACK if flip else chess.WHITE))
 
 
-def spicy(pgn_path: str, tag: str):
+def sacrifices(game, me) -> list[tuple[int, int]]:
+    """(deficit, ply) for each move by `me` after which it stays >= 2 points below the material
+    balance it had before that move, from the opponent's reply on, for 6 plies, and the reply
+    captured the piece that moved."""
+    board = game.board()
+    my_turn_first = board.turn == me
+    diffs, moves = [], list(game.mainline_moves())
+    for mv in moves:
+        board.push(mv)
+        diffs.append(material(board, me) - material(board, not me))
+    out = []
+    for i in range(0 if my_turn_first else 1, len(diffs) - 7, 2):
+        before = diffs[i - 1] if i > 0 else material(game.board(), me) - material(game.board(), not me)
+        deficit = before - max(diffs[i + 1:i + 7])
+        # The opponent must take the piece we just moved (an offered piece, not a blunder elsewhere).
+        if deficit >= 2 and moves[i + 1].to_square == moves[i].to_square:
+            out.append((deficit, i))
+    return out
+
+
+def count_sacs(pgn_path: str):
+    """Sustained sacrifices per player, and how those games ended for the sacrificer."""
+    stats = {}
+    with open(pgn_path) as f:
+        while (game := chess.pgn.read_game(f)) is not None:
+            for color, name in ((chess.WHITE, game.headers["White"]), (chess.BLACK, game.headers["Black"])):
+                s = stats.setdefault(name, {"games": 0, "sac_games": 0, "won": 0, "drawn": 0, "lost": 0})
+                s["games"] += 1
+                if sacrifices(game, color):
+                    s["sac_games"] += 1
+                    res = game.headers["Result"]
+                    win = "1-0" if color == chess.WHITE else "0-1"
+                    s["won" if res == win else "drawn" if res == "1/2-1/2" else "lost"] += 1
+    print(json.dumps(stats, indent=1))
+
+
+def spicy(pgn_path: str, tag: str, name: str = "Hema"):
     best = None  # (deficit, game, ply of sacrifice)
     quickest = None  # fallback: shortest win
     with open(pgn_path) as f:
         while (game := chess.pgn.read_game(f)) is not None:
-            hema_white = game.headers["White"] == "Hema"
+            hema_white = game.headers["White"] == name
+            if not hema_white and game.headers["Black"] != name:
+                continue
             result = game.headers["Result"]
             if result != ("1-0" if hema_white else "0-1"):
                 continue
@@ -50,19 +88,8 @@ def spicy(pgn_path: str, tag: str):
             if quickest is None or n < quickest[0]:
                 quickest = (n, game)
             me = chess.WHITE if hema_white else chess.BLACK
-            board = game.board()
-            diffs, moves = [], []
-            for mv in game.mainline_moves():
-                moves.append(mv)
-                board.push(mv)
-                diffs.append(material(board, me) - material(board, not me))
-            # A sacrifice: a Hema move (ply i) after which Hema stays >= 2 points below the
-            # material balance it had before that move, for the next 6 plies.
-            first = 0 if hema_white else 1
-            for i in range(first, len(diffs) - 6, 2):
-                before = diffs[i - 1] if i > 0 else 0
-                deficit = before - max(diffs[i:i + 6])
-                if deficit >= 2 and (best is None or deficit > best[0]):
+            for deficit, i in sacrifices(game, me):
+                if best is None or deficit > best[0]:
                     best = (deficit, game, i)
     if best is None:
         if quickest is None:
@@ -77,7 +104,7 @@ def spicy(pgn_path: str, tag: str):
     IMG.mkdir(parents=True, exist_ok=True)
     (GAMES / f"{tag}.pgn").write_text(str(game) + "\n")
 
-    hema_white = game.headers["White"] == "Hema"
+    hema_white = game.headers["White"] == name
     board = game.board()
     moves = list(game.mainline_moves())
     sac_ply = ply
@@ -133,12 +160,42 @@ def chart():
     print("wrote", IMG / "results.svg")
 
 
+def sac_chart():
+    """Share of games with a sacrifice (step 6 tests); static SVG, one series."""
+    rows = [("Hema 0.5 (no personality)", 239, 1549), ("Hema 0.6, spice level 25", 327, 1549),
+            ("Hema 0.6, spice level 100", 91, 300)]
+    w, left, top, bar_h, gap = 640, 210, 52, 28, 14
+    h = top + len(rows) * (bar_h + gap) + 30
+    scale = (w - left - 70) / 40  # 0..40 %
+    svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" font-family="Segoe UI, Arial, sans-serif">',
+           f'<rect width="{w}" height="{h}" fill="{SURFACE}"/>',
+           f'<text x="16" y="26" font-size="16" font-weight="600" fill="{TEXT}">Games with a sacrifice (%)</text>',
+           f'<text x="16" y="44" font-size="12" fill="{TEXT2}">Hema offers a piece, it is taken, and Hema stays 2+ points down for 6 plies</text>']
+    for k in range(0, 41, 10):
+        x = left + k * scale
+        svg.append(f'<line x1="{x:.1f}" y1="{top}" x2="{x:.1f}" y2="{h - 26}" stroke="{GRID}"/>')
+        svg.append(f'<text x="{x:.1f}" y="{h - 10}" font-size="11" fill="{TEXT2}" text-anchor="middle">{k}</text>')
+    for j, (label, n, games) in enumerate(rows):
+        y = top + 6 + j * (bar_h + gap)
+        pct = 100 * n / games
+        svg.append(f'<text x="{left - 10}" y="{y + bar_h / 2 + 4}" font-size="13" fill="{TEXT}" text-anchor="end">{label}</text>')
+        svg.append(f'<rect x="{left}" y="{y}" width="{pct * scale:.1f}" height="{bar_h}" rx="4" fill="{SERIES}"/>')
+        svg.append(f'<text x="{left + pct * scale + 6:.1f}" y="{y + bar_h / 2 + 4}" font-size="12" fill="{TEXT}">{pct:.0f}% ({n}/{games})</text>')
+    svg.append("</svg>")
+    IMG.mkdir(parents=True, exist_ok=True)
+    (IMG / "step6_sacrifices.svg").write_text("\n".join(svg))
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "chart":
         chart()
     elif cmd == "spicy":
-        spicy(sys.argv[2], sys.argv[3])
+        spicy(sys.argv[2], sys.argv[3], *sys.argv[4:5])
+    elif cmd == "sacchart":
+        sac_chart()
+    elif cmd == "sacs":
+        count_sacs(sys.argv[2])
     elif cmd == "board":
         b = chess.Board(sys.argv[2])
         mv = chess.Move.from_uci(sys.argv[4]) if len(sys.argv) > 4 else None

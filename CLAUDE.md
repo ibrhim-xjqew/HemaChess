@@ -78,5 +78,11 @@ king shield, king-zone attacks. Tuned on 1.38M quiet positions from 40k self-pla
 make_openings.py -> fastchess self-play (nodes=12000) -> tools/extract_positions.py -> `hemachess tune <file>`
 (writes src/eval_weights.h). SPRT vs step 4: +87 ± 22 (10+0.1), +77 ± 32 at 60+0.6 (400 games). 12/28 vs SF 2700, 3/28 vs SF 2900 at 60+0.6 (noisy).
 Bench depth 8 = 1,739,138 nodes. Tests: perft, tests/eval_symmetry.py, tests/tactics.py.
-Next: step 6 (personality layer + opening book). Ideas parked: brother-prep from his chess.com games,
-custom GUI after the engine is complete.
+Step 6 done: opening book (book/repertoire.txt -> python tools/make_book.py -> src/book_data.h; UCI OwnBook)
+and personality (src/personality.cpp + choose_spicy in search.cpp): spicy root moves re-searched with a null
+window, played if within the margin; traps +100; contempt 20. SpiceLevel 25..100 or OpponentElo sets it
+(margin 30..150 cp, never below -100 by choice). Cost vs step 5: -17 +/- 13 at level 25 (SPRT, 1546 games),
+-180 at level 100. Test matches use option.OwnBook=false. tools/make_docs.py sacs/sacchart count sacrifices.
+Bench depth 8 = 1,739,131 nodes. Version 0.6.
+Next: step 7 (optional NNUE) or more strength work. Ideas parked: brother-prep from his chess.com games,
+custom GUI after the engine is complete (GUI should set OpponentElo from the player's rating).

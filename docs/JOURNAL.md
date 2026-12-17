@@ -177,3 +177,57 @@ holds at rapid-style time controls.
 
 **Total so far:** step 2 → 5 gained about +280 (step 3) +110 +124 (step 4) +87 (step 5) in
 self-play SPRTs.
+
+## Step 6: Personality and opening book (2026-12-17)
+
+**Opening book** (`book/repertoire.txt` → `tools/make_book.py` → `src/book_data.h`, 105 lines):
+- White 1.e4: Scotch Gambit (3× as often) and Scotch Game vs 1...e5, Smith-Morra vs 1...c5,
+  Leonhardt Gambit vs 1...d5, plus spicy choices elsewhere: Fantasy Caro-Kann, Milner-Barry Gambit
+  vs the French, Austrian Attack vs the Pirc/Modern, Four Pawns vs the Alekhine.
+- Black: Caro-Kann vs 1.e4, Modern Defense (...g6, ...Bg7, ...d6) vs everything else.
+- `make_book.py` checks every line with python-chess and scores every book move with Stockfish
+  (depth 16). Three illegal Leonhardt lines were caught and fixed; one line was trimmed for scoring
+  −1.27. No book move now scores below −1.2 for Hema.
+- Lookup is by position hash, so transpositions into the repertoire are recognised. UCI option `OwnBook`.
+
+**Personality** (`src/personality.cpp`, end of `search()` in `src/search.cpp`):
+1. Normal search finds the best move and its score.
+2. Every root move gets a *spice* score: sacrifice size (static exchange evaluation), check, attacks
+   on the enemy king zone, pieces joining the attack, pawn storms; minus for even trades and retreats.
+3. The spiciest candidates are re-searched at the same depth with a null window: they qualify only
+   if they score within the margin of the best move.
+4. Traps: a move that leaves the opponent exactly one good reply gets +100 spice.
+5. The spiciest qualifying move is played if it is clearly spicier than the best move.
+6. Contempt 20: draws count as −0.2 for Hema, so it avoids drawish repetitions.
+
+**Spice level** (user's idea): `SpiceLevel` 25–100, or `OpponentElo` to set it automatically
+(2600+ → 25, 1000 → 100). Level 25 allows 0.3 pawns and only real spice. Level 100 allows 1.5 pawns
+and milder spice, but never chooses a move scoring below −1.
+
+**Tests** (vs step 5, 10+0.1, book off):
+
+| Version | Games | Result | Spicy swaps |
+|---|---|---|---|
+| First try: margin 0.4, any king-side move counts | 300 | **−92 ± 34 Elo**, rejected | 7% of moves |
+| Level 25 (default) | 1,546 (SPRT [−20, 0]) | **−17 ± 13 Elo** | about 1% of moves |
+| Level 25, contempt 0 | 1,000 | −18 ± 16 Elo (contempt costs nothing) | |
+| Level 100 | 300 | −180 ± 34 Elo | 10% of moves |
+
+The first try swapped too often for mild "toward the king" moves; restricting swaps to real spice
+cut the cost from −92 to −17 Elo. That is the accepted price of the style at the default level.
+
+![Games with a sacrifice](img/step6_sacrifices.svg)
+
+Level 25 plays a real sacrifice (a piece offered, taken, and Hema stays 2+ points down) in 21% of
+games vs 15% for step 5; level 100 in 30% (its opponent: 8%). Perft, tactics and symmetry tests pass.
+Bench depth 8: 1,739,131 nodes (contempt changes the tree slightly).
+
+Also fixed: the showcase-game finder in `tools/make_docs.py` could never see a sacrifice (it measured
+material before the opponent took the piece), which is why earlier steps reported none.
+
+**Showcase game:** [Hema 0.6 vs Hema 0.5](games/step6_sac.pgn): 28. Rd5+!! gives up a rook
+(Qxd5), then 29. Qc8+ starts a king hunt that ends in mate with 36. Qb4#.
+
+| The sacrifice, 28. Rd5+ | Final position, 36. Qb4# |
+|---|---|
+| ![Rd5+](img/step6_sac.svg) | ![Mate](img/step6_final.svg) |

@@ -1,0 +1,136 @@
+# HemaChess opening repertoire.
+# Each line: <side><weight>: <moves in SAN from the start position>
+#   side   W = Hema plays White in this line, B = Hema plays Black
+#   weight how often Hema picks this line's moves when it has a choice (max over lines)
+# Only Hema's own moves go into the book; the opponent's moves just lead there.
+# After this file changes run: python tools/make_book.py   (checks lines, writes src/book_data.h)
+
+# ---------- White: 1.e4 ----------
+# Scotch Gambit (preferred)
+W3: e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bc5 c3 Nf6 e5 d5 Bb5 Ne4 cxd4 Bb4+ Bd2 Nxd2 Nbxd2 O-O O-O
+W3: e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bc5 c3 dxc3 Nxc3 d6 Qb3
+W3: e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bc5 c3 d3 Qxd3 d6 O-O
+W3: e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bc5 O-O d6 c3 Bg4 Qb3
+W3: e4 e5 Nf3 Nc6 d4 exd4 Bc4 Nf6 O-O Bc5 e5 d5 exf6 dxc4 Re1+ Be6 Ng5 Qd5 Nc3 Qf5 Nce4 O-O-O
+W3: e4 e5 Nf3 Nc6 d4 exd4 Bc4 Nf6 O-O Nxe4 Re1 d5 Bxd5 Qxd5 Nc3 Qa5 Nxe4 Be6 Neg5 O-O-O Nxe6 fxe6 Rxe6
+W3: e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bb4+ c3 dxc3 bxc3 Ba5
+W3: e4 e5 Nf3 Nc6 d4 exd4 Bc4 Be7 c3
+W3: e4 e5 Nf3 Nc6 d4 exd4 Bc4 d6 Nxd4 Nf6 Nc3 Be7 O-O
+# Scotch Game (sometimes)
+W1: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7 Qe2 Nd5 c4 Ba6 b3
+W1: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nxc6 Qf6 Qd2 dxc6 Nc3
+W1: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nc3 Bb4 Be2
+# Other Black 3rd moves and 2nd moves after 1...e5
+W3: e4 e5 Nf3 Nc6 d4 Nxd4 Nxd4 exd4 Qxd4 Ne7 Bc4
+W3: e4 e5 Nf3 Nc6 d4 d6 Bb5 Bd7 Nc3
+W3: e4 e5 Nf3 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7 Bf4
+W3: e4 e5 Nf3 d6 d4 Nf6 dxe5 Nxe4 Qd5
+W3: e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 Nc3 Nxc3 dxc3 Be7 Be3
+W3: e4 e5 Nf3 f5 Nxe5 Qf6 d4 d6 Nc4 fxe4 Nc3
+
+# Smith-Morra Gambit vs the Sicilian
+W3: e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 e6 O-O Nf6 Qe2 Be7 Rd1 e5 h3 O-O Be3
+W3: e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 a6 O-O Nge7 Bg5
+W3: e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 g6 Bc4 Bg7 e5
+W3: e4 c5 d4 cxd4 c3 dxc3 Nxc3 d6 Nf3 Nc6 Bc4 Nf6 O-O e6 Qe2
+W3: e4 c5 d4 cxd4 c3 dxc3 Nxc3 e6 Nf3 Nc6 Bc4 Qc7 O-O Nf6 Qe2
+W3: e4 c5 d4 cxd4 c3 dxc3 Nxc3 a6 Nf3 e6 Bc4 b5 Bb3
+W3: e4 c5 d4 cxd4 c3 Nf6 e5 Nd5 cxd4 d6 Nf3 Nc6 Bc4
+W3: e4 c5 d4 cxd4 c3 d5 exd5 Qxd5 cxd4 Nc6 Nf3 Bg4 Nc3 Qa5
+W3: e4 c5 d4 cxd4 c3 d3 Bxd3 Nc6 c4
+W3: e4 c5 d4 cxd4 c3 e5 Nf3 Nc6 Bc4
+W3: e4 c5 d4 cxd4 c3 g6 cxd4 Bg7 Nc3 d6 Nf3
+
+# Leonhardt Gambit vs the Scandinavian
+W3: e4 d5 exd5 Qxd5 Nc3 Qa5 b4 Qxb4 Rb1 Qd6 Nf3 Nf6 d4 a6 Bd3
+W3: e4 d5 exd5 Qxd5 Nc3 Qa5 b4 Qxb4 Rb1 Qa5 Nf3 Nf6 Bc4 e6 O-O
+W3: e4 d5 exd5 Qxd5 Nc3 Qa5 b4 Qb6 Nf3 Nf6 Rb1
+W3: e4 d5 exd5 Qxd5 Nc3 Qa5 b4 Qe5+ Nge2
+W3: e4 d5 exd5 Qxd5 Nc3 Qd8 d4 Nf6 Nf3 Bg4 h3 Bxf3 Qxf3 c6 Be3
+W3: e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 a6 g3 Bg4 Bg2 Nc6 h3
+W3: e4 d5 exd5 Qxd5 Nc3 Qe5+ Be2 Bg4 d4 Bxe2 Ngxe2
+W3: e4 d5 exd5 Nf6 d4 Nxd5 Nf3 g6 Be2 Bg7 O-O
+W3: e4 d5 exd5 Nf6 d4 Bg4 Be2 Bxe2 Qxe2 Qxd5 Nf3
+W3: e4 d5 exd5 Nf6 d4 Nxd5 c4 Nb6 Nf3 g6 Nc3 Bg7 h3
+
+# Caro-Kann: Fantasy Variation
+W3: e4 c6 d4 d5 f3 dxe4 fxe4 e5 Nf3 exd4 Bc4 Nf6 O-O
+W3: e4 c6 d4 d5 f3 e6 Nc3 Bb4 Bd2
+W3: e4 c6 d4 d5 f3 g6 Nc3 Bg7 Be3 Qb6 Qd2
+W3: e4 c6 d4 d5 f3 Qb6 Nc3
+
+# French: Advance with the Milner-Barry Gambit
+W3: e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 Bd3 cxd4 cxd4 Bd7 O-O Nxd4 Nxd4 Qxd4 Nc3
+W3: e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 Bd3 Bd7 O-O cxd4 cxd4 Nxd4 Nxd4 Qxd4 Nc3
+W3: e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Bd7 Be2 Nge7 Na3 cxd4 cxd4 Nf5 Nc2
+W3: e4 e6 d4 d5 e5 c5 c3 Qb6 Nf3 Bd7 Be2
+
+# Pirc / Modern: Austrian-style f4
+W3: e4 d6 d4 Nf6 Nc3 g6 f4 Bg7 Nf3 O-O Bd3 Na6 O-O c5 d5
+W3: e4 d6 d4 Nf6 Nc3 e5 Nf3 Nbd7 Bc4 Be7 O-O O-O
+W3: e4 g6 d4 Bg7 Nc3 d6 f4 Nf6 Nf3 O-O Bd3
+W3: e4 g6 d4 Bg7 Nc3 c6 f4 d5 e5
+
+# Alekhine: Four Pawns Attack
+W3: e4 Nf6 e5 Nd5 d4 d6 c4 Nb6 f4 dxe5 fxe5 Nc6 Be3 Bf5 Nc3 e6 Nf3
+
+# Odds and ends
+W3: e4 Nc6 d4 d5 Nc3 dxe4 d5 Ne5 Bf4
+W3: e4 Nc6 d4 e5 dxe5 Nxe5 Nc3
+W3: e4 b6 d4 Bb7 Bd3 e6 Nf3
+W3: e4 a6 d4 b5 Nf3 Bb7 Bd3
+
+# ---------- Black: Caro-Kann vs 1.e4 ----------
+B1: e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5 Be3 cxd4 Nxd4 Ne7
+B1: e4 c6 d4 d5 e5 Bf5 Nc3 e6 g4 Bg6 Nge2 c5 h4 h5 Nf4 Bh7
+B1: e4 c6 d4 d5 e5 Bf5 h4 h5 c4 e6 Nc3 Ne7
+B1: e4 c6 d4 d5 e5 Bf5 Bd3 Bxd3 Qxd3 e6 Nf3 Qb6
+B1: e4 c6 d4 d5 e5 Bf5 c3 e6 Be2 c5 Nf3 Nc6
+B1: e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7 h5 Bh7 Bd3 Bxd3 Qxd3 e6 Bf4 Ngf6 O-O-O Be7
+B1: e4 c6 d4 d5 Nd2 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7 h5 Bh7 Bd3 Bxd3 Qxd3 e6
+B1: e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Bd3 Bxe4 Bxe4 Nf6
+B1: e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Nc5 b6 Nb3 e6
+B1: e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Qf3 e6
+B1: e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6 Bf4 Bg4 Qb3 Qd7 Nd2 e6 Ngf3 Bxf3
+B1: e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 Nf3 Bb4
+B1: e4 c6 d4 d5 exd5 cxd5 Nf3 Nf6
+B1: e4 c6 d4 d5 f3 e6 Nc3 Bb4
+B1: e4 c6 Nc3 d5 Nf3 Bg4 h3 Bxf3 Qxf3 e6 d4 Nf6 Bd3 dxe4 Nxe4 Nxe4 Qxe4 Nd7
+B1: e4 c6 Nf3 d5 Nc3 Bg4 h3 Bxf3 Qxf3 e6
+B1: e4 c6 Nf3 d5 e5 Bg4 d4 e6
+B1: e4 c6 d3 d5 Nd2 e5 Ngf3 Bd6 g3 Nf6 Bg2 O-O O-O
+B1: e4 c6 c4 d5 exd5 cxd5 cxd5 Nf6 Nc3 Nxd5 Nf3 Nc6
+B1: e4 c6 c4 d5 cxd5 cxd5 exd5 Nf6
+B1: e4 c6 Bc4 d5 exd5 cxd5 Bb3 Nf6
+
+# ---------- Black: Modern Defense vs everything else ----------
+B1: d4 g6 c4 Bg7 Nc3 d6 e4 Nc6 Be3 e5 d5 Nce7
+B1: d4 g6 c4 Bg7 Nc3 d6 Nf3 Nd7 e4 e5
+B1: d4 g6 c4 Bg7 Nf3 d6 Nc3 Bg4 e3 Nc6
+B1: d4 g6 c4 Bg7 e4 d6 Nc3 Nc6
+B1: d4 g6 Nf3 Bg7 c4 d6 Nc3 Bg4
+B1: d4 g6 Nf3 Bg7 g3 d6 Bg2 Nd7 O-O e5
+B1: d4 g6 Nf3 Bg7 e4 d6 Nc3 a6
+B1: d4 g6 e4 Bg7 Nc3 d6 Be3 a6 Qd2 b5 f3 Nd7
+B1: d4 g6 e4 Bg7 Nf3 d6 Bc4 Nf6
+B1: d4 g6 Bf4 Bg7 e3 d6 Nf3 Nd7
+B1: d4 g6 Nc3 Bg7 e4 d6
+B1: c4 g6 Nc3 Bg7 g3 d6 Bg2 Nc6
+B1: c4 g6 d4 Bg7 Nc3 d6 e4 Nc6
+B1: c4 g6 e4 c5 Nc3 Bg7 g3 Nc6 Bg2 d6
+B1: c4 g6 Nf3 Bg7 d4 d6 Nc3 Bg4
+B1: c4 g6 g3 Bg7 Bg2 d6 Nc3 e5
+B1: Nf3 g6 d4 Bg7 c4 d6 Nc3 Bg4
+B1: Nf3 g6 c4 Bg7 d4 d6 Nc3 Bg4
+B1: Nf3 g6 g3 Bg7 Bg2 d6 O-O e5 d3 Ne7
+B1: Nf3 g6 e4 Bg7 d4 d6 Nc3 Nf6
+B1: g3 g6 Bg2 Bg7 Nf3 d6 O-O e5 d3 Ne7
+B1: g3 g6 Bg2 Bg7 c4 d6 Nc3 e5
+B1: b3 g6 Bb2 Nf6 e3 Bg7 f4 d6 Nf3 O-O
+B1: f4 g6 Nf3 Bg7 e3 d6 d4 Nd7
+B1: Nc3 g6 d4 Bg7 e4 d6
+B1: e3 g6 d4 Bg7
+B1: d3 g6 e4 Bg7
+B1: b4 g6 Bb2 Nf6 e3 Bg7 c4 d6
+B1: c3 g6 d4 Bg7
+B1: a3 g6 d4 Bg7

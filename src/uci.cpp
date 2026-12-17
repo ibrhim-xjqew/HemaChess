@@ -1,12 +1,15 @@
+#include <algorithm>
 #include "uci.h"
 #include <iostream>
 #include <sstream>
 #include <string>
 #include <thread>
 #include "bench.h"
+#include "book.h"
 #include "eval.h"
 #include "movegen.h"
 #include "perft.h"
+#include "personality.h"
 #include "search.h"
 #include "tt.h"
 
@@ -75,6 +78,11 @@ void cmd_setoption(std::istringstream& in) {
     if (value.empty()) return;
     if (name == "Move Overhead") g_move_overhead = std::stoi(value);
     else if (name == "Hash") TT.resize(std::stoi(value));
+    else if (name == "OwnBook") g_own_book = value == "true";
+    else if (name == "Personality") g_personality = value == "true";
+    else if (name == "SpiceLevel") g_spice_level = std::clamp(std::stoi(value), 25, 100);
+    else if (name == "OpponentElo") g_opponent_elo = std::stoi(value);
+    else if (name == "Contempt") g_contempt = std::stoi(value);
     // Threads is accepted but ignored (single-threaded search).
 }
 
@@ -88,10 +96,15 @@ void uci_loop() {
         cmd.clear();
         in >> cmd;
         if (cmd == "uci") {
-            std::cout << "id name HemaChess 0.5\nid author Hema\n"
+            std::cout << "id name HemaChess 0.6\nid author Hema\n"
                       << "option name Hash type spin default 16 min 1 max 4096\n"
                       << "option name Threads type spin default 1 min 1 max 1\n"
                       << "option name Move Overhead type spin default 30 min 0 max 5000\n"
+                      << "option name OwnBook type check default true\n"
+                      << "option name Personality type check default true\n"
+                      << "option name SpiceLevel type spin default 25 min 25 max 100\n"
+                      << "option name OpponentElo type spin default 0 min 0 max 3500\n"
+                      << "option name Contempt type spin default 20 min 0 max 200\n"
                       << "uciok" << std::endl;
         } else if (cmd == "isready") {
             std::cout << "readyok" << std::endl;

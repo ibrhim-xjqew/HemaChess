@@ -1,6 +1,7 @@
 #include <string>
 #include "bench.h"
 #include "bitboard.h"
+#include "book.h"
 #include "eval.h"
 #include "perft.h"
 #include "position.h"
@@ -12,6 +13,7 @@ int main(int argc, char* argv[]) {
     init_bitboards();
     init_zobrist();
     init_eval();
+    init_book();
     TT.resize(16);  // MB; UCI "Hash" option changes it
 
     // Command-line modes for tests:

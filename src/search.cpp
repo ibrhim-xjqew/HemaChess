@@ -9,8 +9,10 @@
 #include <memory>
 #include <sstream>
 #include <thread>
+#include "book.h"
 #include "eval.h"
 #include "movegen.h"
+#include "personality.h"
 #include "tt.h"
 
 std::atomic<bool> g_stop{false};
@@ -100,6 +102,11 @@ struct Searcher {
         std::swap(scores[i], scores[best]);
     }
 
+    // Contempt: a draw is slightly bad for the side that started the search (Hema).
+    static int draw_score(int ply) {
+        return g_personality ? ((ply & 1) ? g_contempt : -g_contempt) : 0;
+    }
+
     static bool tt_cutoff(const TTEntry* e, int score, int alpha, int beta) {
         return e->bound == BOUND_EXACT
             || (e->bound == BOUND_LOWER && score >= beta)
@@ -109,7 +116,7 @@ struct Searcher {
     int qsearch(int alpha, int beta, int ply) {
         if ((++nodes & 2047) == 0) check_limits();
         if (stopped) return 0;
-        if (pos.is_draw()) return 0;
+        if (pos.is_draw()) return draw_score(ply);
         if (ply >= MAX_PLY) return evaluate(pos);
 
         const bool pv_node = beta - alpha > 1;
@@ -172,7 +179,7 @@ struct Searcher {
 
         const bool pv_node = beta - alpha > 1;
         if (ply > 0) {
-            if (pos.is_draw()) return 0;
+            if (pos.is_draw()) return draw_score(ply);
             if (ply >= MAX_PLY) return evaluate(pos);
             // Mate distance pruning
             alpha = std::max(alpha, -MATE + ply);
@@ -206,7 +213,7 @@ struct Searcher {
 
         MoveList list;
         generate_legal(pos, list);
-        if (list.size == 0) return in_check ? -MATE + ply : 0;
+        if (list.size == 0) return in_check ? -MATE + ply : draw_score(ply);
 
         int scores[256];
         order(list, scores, tt_move, ply);
@@ -281,6 +288,74 @@ struct Searcher {
         return best;
     }
 
+    // Does the opponent have exactly one good reply to our move m? "Good" = within 100 cp
+    // of their best, which is about -m_score. Checked with shallow null-window searches.
+    bool is_trap(Move m, int m_score, int depth) {
+        pos.make_move(m);
+        MoveList replies;
+        generate_legal(pos, replies);
+        int good = 0;
+        if (replies.size >= 3) {
+            const int target = -m_score - 100;  // opponent's view
+            int scores[256];
+            const TTEntry* tte = TT.probe(pos.key());
+            order(replies, scores, tte ? tte->move : NO_MOVE, 1);
+            for (int i = 0; i < replies.size && good < 2; ++i) {
+                pick(replies, scores, i);
+                pos.make_move(replies.moves[i]);
+                int s = -negamax(std::max(1, depth - 3), -target, -target + 1, 2);
+                pos.unmake_move(replies.moves[i]);
+                if (stopped) break;
+                if (s >= target) ++good;
+            }
+        }
+        pos.unmake_move(m);
+        return !stopped && replies.size >= 3 && good == 1;
+    }
+
+    // Personality: among root moves scoring within spice_margin() of the best, play the
+    // spiciest. Each candidate is verified with a null-window search at the same depth.
+    Move choose_spicy(const MoveList& root, Move best, int best_score, int depth) {
+        struct Cand { Move m; int spice; int score; };
+        std::vector<Cand> cands;
+        int best_spice = 0;
+        for (int i = 0; i < root.size; ++i) {
+            Move m = root.moves[i];
+            int sp = spice_static(pos, m);
+            if (m == best) best_spice = sp;
+            else if (sp >= spice_min()) cands.push_back({m, sp, 0});
+        }
+        std::sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) { return a.spice > b.spice; });
+        if (cands.size() > 6) cands.resize(6);
+
+        const int threshold = spice_threshold(best_score);
+        std::vector<Cand> ok;
+        for (Cand& c : cands) {
+            if (c.spice < best_spice + spice_min()) break;  // sorted: nothing spicier left
+            pos.make_move(c.m);
+            int s = -negamax(depth - 1, -threshold, -threshold + 1, 1);
+            pos.unmake_move(c.m);
+            if (stopped) break;
+            if (s >= threshold) ok.push_back({c.m, c.spice, s});
+        }
+        // Traps: one good reply for the opponent.
+        if (!stopped && is_trap(best, best_score, depth)) best_spice += SPICE_TRAP;
+        for (Cand& c : ok) {
+            if (stopped) break;
+            if (is_trap(c.m, c.score, depth)) c.spice += SPICE_TRAP;
+        }
+
+        Move choice = best;
+        int choice_spice = best_spice + spice_min() - 1;  // must clearly beat the best move's own spice
+        for (const Cand& c : ok)
+            if (c.spice > choice_spice) choice = c.m, choice_spice = c.spice;
+        if (choice != best) {
+            std::cout << "info string spice " << move_to_uci(choice) << " (spice " << choice_spice
+                      << ") over " << move_to_uci(best) << " (spice " << best_spice << ")" << std::endl;
+        }
+        return choice;
+    }
+
     void setup_time() {
         Color us = pos.side_to_move();
         if (limits.movetime >= 0) {
@@ -319,6 +394,20 @@ SearchResult search(Position pos, const SearchLimits& limits, bool verbose, bool
     s->setup_time();
 
     SearchResult result;
+
+    // Opening book (not when analysing or searching to a fixed depth).
+    if (g_own_book && !limits.infinite && limits.depth == 0) {
+        Move bm = book_move(pos);
+        if (bm != NO_MOVE) {
+            result.best = bm;
+            if (print_best) {
+                std::cout << "info string book move\n"
+                          << "bestmove " << move_to_uci(bm) << std::endl;
+            }
+            return result;
+        }
+    }
+
     MoveList root;
     generate_legal(s->pos, root);
     if (root.size) result.best = root.moves[0];
@@ -347,6 +436,16 @@ SearchResult search(Position pos, const SearchLimits& limits, bool verbose, bool
         // Don't start an iteration we probably can't finish.
         if (s->soft_ms && s->elapsed() >= s->soft_ms / 2) break;
         if (std::abs(score) >= MATE_BOUND && s->hard_ms && depth > 4) break;
+    }
+
+    // Personality pass: may swap the best move for a spicier one that is nearly as good.
+    // Gets a bit of extra time (or nodes); skipped when analysing, at fixed depth, near mates.
+    if (g_personality && !limits.infinite && limits.depth == 0 && root.size > 1 && result.depth >= 5
+        && std::abs(result.score) < MATE_BOUND && !g_stop.load()) {
+        s->stopped = false;
+        if (s->hard_ms) s->hard_ms = std::min(s->hard_ms, std::max(s->soft_ms, s->elapsed() * 4 / 3));
+        if (limits.nodes) s->limits.nodes = s->nodes + s->nodes / 3;
+        result.best = s->choose_spicy(root, result.best, result.score, result.depth);
     }
 
     // "go infinite" must not answer until told to stop.
