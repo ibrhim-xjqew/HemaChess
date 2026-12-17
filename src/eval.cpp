@@ -1,6 +1,7 @@
 // Tapered, linear evaluation. Starting weights are hand-made (formulas below);
 // tuned weights from eval_weights.h replace them when present (step 5, Texel tuning).
 #include "eval.h"
+#include "nnue.h"
 #include <algorithm>
 #include <cstring>
 #include "eval_weights.h"
@@ -170,7 +171,10 @@ void init_eval() {
 #endif
 }
 
-int evaluate(const Position& pos) { return eval_impl<false>(pos, nullptr); }
+int evaluate(const Position& pos) {
+    if (g_use_nnue) return nnue_evaluate(pos);
+    return eval_impl<false>(pos, nullptr);
+}
 
 void eval_trace(const Position& pos, EvalTrace& trace) {
     std::memset(&trace, 0, sizeof(trace));

@@ -3,11 +3,14 @@
 #include "bitboard.h"
 #include "book.h"
 #include "eval.h"
+#include "nnue.h"
 #include "perft.h"
 #include "position.h"
 #include "tt.h"
 #include "tune.h"
 #include "uci.h"
+
+int run_datagen(const std::string& out_path, int games, int nodes, unsigned seed);
 
 int main(int argc, char* argv[]) {
     init_bitboards();
@@ -25,6 +28,10 @@ int main(int argc, char* argv[]) {
             return run_perft_suite(argc > 2 && std::string(argv[2]) == "quick") ? 0 : 1;
         if (mode == "tune" && argc > 2)
             return run_tune(argv[2], argc > 3 ? std::stoi(argv[3]) : 1000);
+        if (mode == "train" && argc > 3) return run_nnue_train(argc, argv);  // train <epochs> <files...>
+        if (mode == "gen" && argc > 3)  // hemachess gen <out> <games> [nodes] [seed]
+            return run_datagen(argv[2], std::stoi(argv[3]), argc > 4 ? std::stoi(argv[4]) : 10000,
+                               argc > 5 ? unsigned(std::stoul(argv[5])) : 1);
         if (mode == "bench") {
             run_bench(argc > 2 ? std::stoi(argv[2]) : 0);
             return 0;
