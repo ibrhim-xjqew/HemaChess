@@ -280,3 +280,46 @@ and further search work address. For playing people it is already strong.
 | ![](img/gallery/film_3.svg)<br>29. Qc8+ | ![](img/gallery/film_4.svg)<br>32. Ne7+ | ![](img/gallery/film_5.svg)<br>36. Qb4# |
 
 Nine more winning sacrifices from the test games are in the [gallery](GALLERY.md#sacrifice-gallery).
+
+## Step 7: NNUE, a neural network evaluation (2026-12-18)
+
+**What:** the hand-written evaluation is replaced by a small neural network that Hema trained itself.
+- **Network:** 768 inputs (each piece type and colour on each square) → 128 hidden units per side →
+  1 output, the standard "NNUE" shape. Integer arithmetic in the engine, about 3.2M positions per
+  second (a bit faster than the old evaluation).
+- **Data** (`hemachess gen`): 140,000 self-play games, 14 copies in parallel, 10,000 nodes per move,
+  random openings. 10,053,240 quiet positions with the search score and the game result, in 86 minutes.
+- **Training** (`hemachess train`, our own C++ trainer): predicts
+  0.7 × (search score as win chance) + 0.3 × (game result). 20 epochs in **2.6 minutes** on 16 threads.
+  No PyTorch needed.
+- The old evaluation is still there: UCI option `UseNNUE` (on by default).
+
+![NNUE training curve](img/nnue_training.svg)
+
+**Tests:**
+
+| Test | Result |
+|---|---|
+| Perft, colour-mirror symmetry, forced mates | all pass |
+| **SPRT: network vs old eval** (same engine), 10+0.1 | **+171 ± 33 Elo**, 352.5/484, passed |
+| Network vs old eval, 60+0.6 | **+168 ± 52 Elo**, 145/200 |
+| vs Stockfish 2700, 60+0.6 | **35/56 (62.5%)**, step 5 scored 43% |
+| vs Stockfish 2900 / 3100, 60+0.6 | 4.5/28, 2/28 (small samples, ±185) |
+
+**Estimate after step 7: about 2750 on the CCRL-like scale (±100)**, the biggest jump since step 3.
+The gain held at the slower time control and against Stockfish, not only in self-play.
+
+![Strength per step](img/elo_progress.svg)
+
+![Rating estimate](img/ccrl_estimate.svg)
+
+**Showcase game:** [Hema 0.7 with the network vs the old evaluation](games/step7_sac.pgn).
+Hema (Black) plays 27... Rc1!, giving up a rook so its passed pawn and queen can break through;
+it mates with 35... Be7#.
+
+| The sacrifice, 27... Rc1 | Final position, 35... Be7# |
+|---|---|
+| ![Rc1](img/step7_sac.svg) | ![Mate](img/step7_final.svg) |
+
+**Next ideas:** a bigger network (256 hidden units) trained on more and deeper data, and incremental
+accumulator updates (faster search). Both are cheap to try now that the pipeline exists.

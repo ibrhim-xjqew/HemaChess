@@ -130,18 +130,56 @@ def bar_chart(path, title, subtitle, rows, unit="", vmin=0, vmax=None, ticks=5):
     path.write_text("\n".join(s))
 
 
+def loss_chart(log_path, out_path):
+    """Validation loss per epoch of NNUE training (line, one series)."""
+    pts = []
+    for line in Path(log_path).read_text().splitlines():
+        if line.startswith("epoch"):
+            parts = line.split()
+            pts.append((int(parts[1]), float(parts[parts.index("valid") + 1])))
+    w, h, left, top, bottom = 640, 300, 70, 56, 40
+    ymin, ymax = 0.0090, 0.0130
+    xmax = max(e for e, _ in pts)
+    sx = lambda e: left + (e - 1) / (xmax - 1) * (w - left - 30)  # noqa: E731
+    sy = lambda v: top + (ymax - min(v, ymax)) / (ymax - ymin) * (h - top - bottom)  # noqa: E731
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" font-family="Segoe UI, Arial, sans-serif">',
+         f'<rect width="{w}" height="{h}" fill="{SURFACE}"/>',
+         svg_text(16, 26, "NNUE training: prediction error on unseen positions", 16, weight="600"),
+         svg_text(16, 44, "10M self-play positions, 20 epochs, 2.6 minutes on 16 CPU threads. Lower is better.", 12, TEXT2)]
+    for k in range(5):
+        v = ymin + (ymax - ymin) * k / 4
+        s.append(f'<line x1="{left}" y1="{sy(v):.1f}" x2="{w - 30}" y2="{sy(v):.1f}" stroke="{GRID}"/>')
+        s.append(svg_text(left - 8, sy(v) + 4, f"{v:.4f}", 11, TEXT2, "end"))
+    for e in range(1, xmax + 1, 3):
+        s.append(svg_text(f"{sx(e):.1f}", h - bottom + 18, str(e), 11, TEXT2, "middle"))
+    s.append(svg_text((left + w - 30) / 2, h - 6, "epoch", 11, TEXT2, "middle"))
+    path = " ".join(f"{'M' if i == 0 else 'L'}{sx(e):.1f} {sy(v):.1f}" for i, (e, v) in enumerate(pts))
+    s.append(f'<path d="{path}" fill="none" stroke="{SERIES}" stroke-width="2"/>')
+    for e, v in pts:
+        s.append(f'<circle cx="{sx(e):.1f}" cy="{sy(v):.1f}" r="4" fill="{SERIES}" stroke="{SURFACE}" stroke-width="2"/>')
+    e, v = pts[-1]
+    s.append(svg_text(f"{sx(e) - 6:.1f}", sy(v) - 10, f"{v:.4f}", 12, TEXT, "end"))
+    s.append("</svg>")
+    Path(out_path).write_text("\n".join(s))
+
+
 def charts(md):
+    log = ROOT / "docs" / "data" / "nnue1_train.log"
+    if log.exists():
+        loss_chart(log, IMG / "nnue_training.svg")
     md.append("## Progress and personality in numbers\n")
     bar_chart(IMG / "elo_progress.svg", "Strength gained per step (self-play SPRT, Elo)",
-              "Each bar: the new step vs the step before, 10+0.1. Total since step 2: about +586.",
+              "Each bar: the new step vs the step before, 10+0.1. Total since step 2: about +757.",
               [("Step 3: hash table + ordering", 282, ""), ("Step 4a: null move pruning", 110, ""),
                ("Step 4b: late move reductions", 124, ""), ("Step 5: tuned evaluation", 87, ""),
-               ("Step 6: personality (level 25)", -17, "(price of style)")],
+               ("Step 6: personality (level 25)", -17, "(price of style)"),
+               ("Step 7: NNUE evaluation", 171, "")],
               vmin=-50, vmax=300, ticks=7)
     bar_chart(IMG / "ccrl_estimate.svg", "Estimated rating (CCRL-like scale, vs Elo-limited Stockfish)",
               "Calibration matches at 60+0.6; error bars about +-100.",
               [("Step 2", 2070, "(10+0.1, rough)"), ("Step 3", 2450, ""), ("Step 4", 2650, ""),
-               ("Step 5", 2725, "(derived: step 4 + 77)"), ("Step 6, level 25", 2710, "(derived: -17)")],
+               ("Step 5", 2725, "(derived: step 4 + 77)"), ("Step 6, level 25", 2710, "(derived: -17)"),
+               ("Step 7, NNUE", 2750, "(35/56 vs SF 2700, 4.5/28 vs SF 2900)")],
               vmin=0, vmax=3000, ticks=6)
     bar_chart(IMG / "spice_cost.svg", "Spice level: Elo cost vs Hema 0.5",
               "SpiceLevel 25 is the default; OpponentElo picks the level from the player's rating.",
@@ -151,7 +189,8 @@ def charts(md):
               "Share of Hema's moves where a spicier move replaced the engine's first choice.",
               [("First try (rejected, -92 Elo)", 7, ""), ("Level 25", 1, ""), ("Level 100", 10, "")],
               unit="%", vmin=0, vmax=12, ticks=6)
-    cells = ["![Elo per step](img/elo_progress.svg)", "![Rating estimate](img/ccrl_estimate.svg)",
+    cells = ["![NNUE training](img/nnue_training.svg)", "![Step 7 showcase](img/step7_sac.svg)",
+             "![Elo per step](img/elo_progress.svg)", "![Rating estimate](img/ccrl_estimate.svg)",
              "![Spice cost](img/spice_cost.svg)", "![Spice swaps](img/spice_swaps.svg)",
              "![Sacrifices](img/step6_sacrifices.svg)", "![Match scores](img/results.svg)"]
     md += table(cells, 2)

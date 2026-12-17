@@ -16,6 +16,10 @@
     {"step": "5", "opponent": "Stockfish 2900 (60+0.6)", "games": 28, "points": 3.0, "tc": "60+0.6", "date": "2026-12-16"},
     {"step": "5", "opponent": "Step 4 (60+0.6)", "games": 400, "points": 243.5, "tc": "60+0.6", "date": "2026-12-17"},
     {"step": "6", "opponent": "Step 5 (SPRT, spice level 25)", "games": 1546, "points": 735.5, "tc": "10+0.1", "date": "2026-12-17"},
-    {"step": "6", "opponent": "Step 5 (spice level 100)", "games": 300, "points": 78.5, "tc": "10+0.1", "date": "2026-12-17"}
+    {"step": "6", "opponent": "Step 5 (spice level 100)", "games": 300, "points": 78.5, "tc": "10+0.1", "date": "2026-12-17"},
+    {"step": "7", "opponent": "Old eval (SPRT, NNUE)", "games": 484, "points": 352.5, "tc": "10+0.1", "date": "2026-12-17"},
+    {"step": "7", "opponent": "Old eval (60+0.6)", "games": 200, "points": 145.0, "tc": "60+0.6", "date": "2026-12-18"},
+    {"step": "7", "opponent": "Stockfish 2700 (60+0.6)", "games": 56, "points": 35.0, "tc": "60+0.6", "date": "2026-12-18"},
+    {"step": "7", "opponent": "Stockfish 2900 (60+0.6)", "games": 28, "points": 4.5, "tc": "60+0.6", "date": "2026-12-17"}
   ]
 }

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" font-family="Segoe UI, Arial, sans-serif">
+<rect width="640" height="300" fill="#ffffff"/>
+<text x="16" y="26" font-size="16" fill="#191919" text-anchor="start" font-weight="600">NNUE training: prediction error on unseen positions</text>
+<text x="16" y="44" font-size="12" fill="#666666" text-anchor="start" font-weight="400">10M self-play positions, 20 epochs, 2.6 minutes on 16 CPU threads. Lower is better.</text>
+<line x1="70" y1="260.0" x2="610" y2="260.0" stroke="#e0e0e0"/>
+<text x="62" y="264.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">0.0090</text>
+<line x1="70" y1="209.0" x2="610" y2="209.0" stroke="#e0e0e0"/>
+<text x="62" y="213.00000000000006" font-size="11" fill="#666666" text-anchor="end" font-weight="400">0.0100</text>
+<line x1="70" y1="158.0" x2="610" y2="158.0" stroke="#e0e0e0"/>
+<text x="62" y="162.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">0.0110</text>
+<line x1="70" y1="107.0" x2="610" y2="107.0" stroke="#e0e0e0"/>
+<text x="62" y="110.99999999999996" font-size="11" fill="#666666" text-anchor="end" font-weight="400">0.0120</text>
+<line x1="70" y1="56.0" x2="610" y2="56.0" stroke="#e0e0e0"/>
+<text x="62" y="60.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">0.0130</text>
+<text x="70.0" y="278" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">1</text>
+<text x="155.3" y="278" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">4</text>
+<text x="240.5" y="278" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">7</text>
+<text x="325.8" y="278" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">10</text>
+<text x="411.1" y="278" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">13</text>
+<text x="496.3" y="278" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">16</text>
+<text x="581.6" y="278" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">19</text>
+<text x="340.0" y="294" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">epoch</text>
+<path d="M70.0 89.2 L98.4 146.4 L126.8 173.7 L155.3 188.4 L183.7 198.7 L212.1 205.7 L240.5 210.6 L268.9 213.5 L297.4 217.0 L325.8 220.0 L354.2 223.8 L382.6 224.1 L411.1 225.2 L439.5 225.9 L467.9 226.1 L496.3 227.5 L524.7 227.7 L553.2 227.9 L581.6 228.2 L610.0 228.3" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="70.0" cy="89.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="98.4" cy="146.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="126.8" cy="173.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="155.3" cy="188.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="183.7" cy="198.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="212.1" cy="205.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="240.5" cy="210.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="268.9" cy="213.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="297.4" cy="217.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="325.8" cy="220.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="354.2" cy="223.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="382.6" cy="224.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="411.1" cy="225.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="439.5" cy="225.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="467.9" cy="226.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="496.3" cy="227.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="524.7" cy="227.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="553.2" cy="227.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="581.6" cy="228.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="610.0" cy="228.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="604.0" y="218.29533999999992" font-size="12" fill="#191919" text-anchor="end" font-weight="400">0.0096</text>
+</svg>

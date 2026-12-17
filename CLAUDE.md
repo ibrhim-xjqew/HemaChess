@@ -86,5 +86,9 @@ window, played if within the margin; traps +100; contempt 20. SpiceLevel 25..100
 Bench depth 8 = 1,739,131 nodes. Version 0.6. Book: 129 lines, Hema picks between sub-variations (weights).
 Contempt is off in analysis (go infinite). Visual docs: python tools/make_gallery.py <test pgns> -> docs/GALLERY.md
 (repertoire boards, charts, sacrifice gallery, filmstrip); the user wants lots of images in docs.
-Next: step 7 (optional NNUE) or more strength work. Ideas parked: brother-prep from his chess.com games,
+Step 7 done: NNUE 768->128x2->1 (src/nnue.cpp inference, full refresh per eval; src/nnue_train.cpp trainer;
+src/datagen.cpp). Pipeline: 14x hemachess gen <out> 10000 10000 <seed> -> hemachess train 20 <files> (from
+project root, writes src/nnue_weights.h; touch src/nnue.cpp so ninja rebuilds). 10M positions, 2.6 min training.
++171 +/- 33 vs old eval (SPRT), +168 at 60+0.6, 35/56 vs SF 2700 at 60+0.6: about 2750. UseNNUE option. Version 0.7.
+Next: bigger net / more data, incremental accumulator, or more search work. Ideas parked: brother-prep from his chess.com games,
 custom GUI after the engine is complete (GUI should set OpponentElo from the player's rating).
