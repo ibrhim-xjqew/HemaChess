@@ -103,8 +103,10 @@ struct Searcher {
     }
 
     // Contempt: a draw is slightly bad for the side that started the search (Hema).
-    static int draw_score(int ply) {
-        return g_personality ? ((ply & 1) ? g_contempt : -g_contempt) : 0;
+    // Off when analysing (go infinite), so analysis scores stay neutral.
+    int draw_score(int ply) const {
+        if (!g_personality || limits.infinite) return 0;
+        return (ply & 1) ? g_contempt : -g_contempt;
     }
 
     static bool tt_cutoff(const TTEntry* e, int score, int alpha, int beta) {

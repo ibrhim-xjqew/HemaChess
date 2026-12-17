@@ -83,6 +83,8 @@ and personality (src/personality.cpp + choose_spicy in search.cpp): spicy root m
 window, played if within the margin; traps +100; contempt 20. SpiceLevel 25..100 or OpponentElo sets it
 (margin 30..150 cp, never below -100 by choice). Cost vs step 5: -17 +/- 13 at level 25 (SPRT, 1546 games),
 -180 at level 100. Test matches use option.OwnBook=false. tools/make_docs.py sacs/sacchart count sacrifices.
-Bench depth 8 = 1,739,131 nodes. Version 0.6.
+Bench depth 8 = 1,739,131 nodes. Version 0.6. Book: 129 lines, Hema picks between sub-variations (weights).
+Contempt is off in analysis (go infinite). Visual docs: python tools/make_gallery.py <test pgns> -> docs/GALLERY.md
+(repertoire boards, charts, sacrifice gallery, filmstrip); the user wants lots of images in docs.
 Next: step 7 (optional NNUE) or more strength work. Ideas parked: brother-prep from his chess.com games,
 custom GUI after the engine is complete (GUI should set OpponentElo from the player's rating).

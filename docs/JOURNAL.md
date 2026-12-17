@@ -1,6 +1,8 @@
 # HemaChess development journal
 
 One entry per build step: what changed, how it was tested, and how strong it got.
+
+**Picture book:** [GALLERY.md](GALLERY.md) has every board, chart and sacrifice in one place.
 Images live in `docs/img`, notable games in `docs/games` (open the PGNs in En Croissant).
 Charts are regenerated with `python tools/make_docs.py chart` from `docs/results.json`.
 
@@ -231,3 +233,50 @@ material before the opponent took the piece), which is why earlier steps reporte
 | The sacrifice, 28. Rd5+ | Final position, 36. Qb4# |
 |---|---|
 | ![Rd5+](img/step6_sac.svg) | ![Mate](img/step6_final.svg) |
+
+### Step 6 update: opening variety, neutral analysis, picture book (2026-12-17)
+
+**Feedback after playing it (spice level 100):** the gambits show up (an early b4 check!), it never
+let its own position drop below about +1 for the human, and it is strong against people. But it
+played the same Fantasy line every game, and its analysis scores differ from a 3400 engine.
+
+**Changes:**
+- **Variety:** the book now has 129 lines and 21 positions where Hema chooses between moves. The
+  Fantasy stays the main line vs the Caro-Kann, but Hema picks between 2-3 sub-variations at each of its
+  moves (for example 4.Nc3 / 4.Nd2 / 4.Be3 against 3...e6). Same for the Scotch Gambit, Smith-Morra,
+  Leonhardt, Milner-Barry, Pirc and Alekhine lines, and more variety as Black in the Caro-Kann.
+  Stockfish rejected two of the new ideas (5.Ba3 in the Leonhardt and 8.O-O in a Fantasy gambit line,
+  each 6-8 pawns worse), so they were left out.
+- **Analysis mode:** contempt (draws count as -0.2) is now off when analysing, so scores are neutral.
+
+**Why Hema's analysis scores differ from a 3400 engine:** Hema searches about 2 million positions a
+second to depth 10-14; top engines reach depth 25-30 with a neural network evaluation (NNUE) and far
+more selective search. Hema's hand-built evaluation also has no idea about many attack and endgame
+patterns, so it can over-score a won ending and under-score a strong attack. That is what step 7 (NNUE)
+and further search work address. For playing people it is already strong.
+
+**Repertoire at a glance:**
+
+![Repertoire map](img/repertoire_map.svg)
+
+| Scotch Gambit | Smith-Morra | Leonhardt | Fantasy |
+|---|---|---|---|
+| ![](img/gallery/rep_scotch_gambit.svg) | ![](img/gallery/rep_smith_morra.svg) | ![](img/gallery/rep_leonhardt.svg) | ![](img/gallery/rep_fantasy.svg) |
+| **Max Lange** | **Milner-Barry** | **Black: Caro-Kann** | **Black: Modern** |
+| ![](img/gallery/rep_max_lange.svg) | ![](img/gallery/rep_milner_barry.svg) | ![](img/gallery/rep_caro_black.svg) | ![](img/gallery/rep_modern_black.svg) |
+
+**Progress so far:**
+
+| | |
+|---|---|
+| ![Elo per step](img/elo_progress.svg) | ![Rating estimate](img/ccrl_estimate.svg) |
+| ![Spice cost](img/spice_cost.svg) | ![Spice swaps](img/spice_swaps.svg) |
+
+**Filmstrip of the showcase game** (28. Rd5+!! and the king hunt):
+
+| | | |
+|---|---|---|
+| ![](img/gallery/film_0.svg)<br>27. Nf4+ | ![](img/gallery/film_1.svg)<br>28. Rd5+!! | ![](img/gallery/film_2.svg)<br>28... Qxd5 |
+| ![](img/gallery/film_3.svg)<br>29. Qc8+ | ![](img/gallery/film_4.svg)<br>32. Ne7+ | ![](img/gallery/film_5.svg)<br>36. Qb4# |
+
+Nine more winning sacrifices from the test games are in the [gallery](GALLERY.md#sacrifice-gallery).

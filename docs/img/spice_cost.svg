@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="166" font-family="Segoe UI, Arial, sans-serif">
+<rect width="680" height="166" fill="#ffffff"/>
+<text x="16" y="26" font-size="16" fill="#191919" text-anchor="start" font-weight="600">Spice level: Elo cost vs Hema 0.5</text>
+<text x="16" y="44" font-size="12" fill="#666666" text-anchor="start" font-weight="400">SpiceLevel 25 is the default; OpponentElo picks the level from the player's rating.</text>
+<line x1="230.0" y1="58" x2="230.0" y2="138" stroke="#e0e0e0"/>
+<text x="230.0" y="154" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">-200</text>
+<line x1="312.5" y1="58" x2="312.5" y2="138" stroke="#e0e0e0"/>
+<text x="312.5" y="154" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">-150</text>
+<line x1="395.0" y1="58" x2="395.0" y2="138" stroke="#e0e0e0"/>
+<text x="395.0" y="154" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">-100</text>
+<line x1="477.5" y1="58" x2="477.5" y2="138" stroke="#e0e0e0"/>
+<text x="477.5" y="154" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">-50</text>
+<line x1="560.0" y1="58" x2="560.0" y2="138" stroke="#e0e0e0"/>
+<text x="560.0" y="154" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">+0</text>
+<text x="220" y="81.0" font-size="13" fill="#191919" text-anchor="end" font-weight="400">Level 25 (vs 2600+)</text>
+<rect x="532.0" y="64" width="28.0" height="26" rx="4" fill="#257de0"/>
+<text x="566.0" y="81.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">-17 +-13</text>
+<text x="220" y="119.0" font-size="13" fill="#191919" text-anchor="end" font-weight="400">Level 100 (vs ~1000)</text>
+<rect x="263.0" y="102" width="297.0" height="26" rx="4" fill="#257de0"/>
+<text x="566.0" y="119.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">-180 +-34</text>
+</svg>
