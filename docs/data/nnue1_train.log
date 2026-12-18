@@ -1,0 +1,21 @@
+train 9953240 valid 100000 threads 16 | start valid loss 0.0787261
+epoch 1 lr 0.001 train 0.0191007 valid 0.0123498
+epoch 2 lr 0.001 train 0.0117173 valid 0.0112283
+epoch 3 lr 0.001 train 0.0109882 valid 0.0106925
+epoch 4 lr 0.001 train 0.0105802 valid 0.0104045
+epoch 5 lr 0.001 train 0.010315 valid 0.0102012
+epoch 6 lr 0.001 train 0.0101248 valid 0.0100643
+epoch 7 lr 0.001 train 0.00998611 valid 0.00996818
+epoch 8 lr 0.001 train 0.00987593 valid 0.00991254
+epoch 9 lr 0.001 train 0.00978685 valid 0.00984241
+epoch 10 lr 0.001 train 0.0097138 valid 0.00978388
+epoch 11 lr 0.0003 train 0.00958024 valid 0.00971072
+epoch 12 lr 0.0003 train 0.00955742 valid 0.00970424
+epoch 13 lr 0.0003 train 0.00953937 valid 0.00968153
+epoch 14 lr 0.0003 train 0.00952041 valid 0.00966958
+epoch 15 lr 0.0003 train 0.00950236 valid 0.00966432
+epoch 16 lr 0.0001 train 0.00946163 valid 0.00963774
+epoch 17 lr 0.0001 train 0.00945531 valid 0.00963404
+epoch 18 lr 0.0001 train 0.00944962 valid 0.00962848
+epoch 19 lr 0.0001 train 0.00944371 valid 0.00962445
+epoch 20 lr 0.0001 train 0.00943761 valid 0.00962166
