@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include "bitboard.h"
+#include "nnue_acc.h"
 
 inline const char* START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -48,6 +49,10 @@ public:
     // Fifty-move rule, repetition (any earlier occurrence), or bare minor pieces.
     bool is_draw() const;
 
+    // NNUE accumulator of the current position (kept up to date by make/unmake).
+    const Accumulator& accumulator() const { return accs[acc_idx]; }
+    void refresh_accumulator();
+
 private:
     void put(Piece p, int s);
     void remove(int s);
@@ -60,6 +65,8 @@ private:
     int fullmove = 1;
     StateInfo st;
     std::vector<StateInfo> history;
+    std::vector<Accumulator> accs = std::vector<Accumulator>(64);
+    int acc_idx = 0;
 };
 
 void init_zobrist();

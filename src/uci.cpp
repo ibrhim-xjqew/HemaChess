@@ -16,11 +16,15 @@
 
 namespace {
 
+#ifdef __EMSCRIPTEN__
+void wait_for_search() {}
+#else
 std::thread search_thread;
 
 void wait_for_search() {
     if (search_thread.joinable()) search_thread.join();
 }
+#endif
 
 void stop_search() {
     g_stop = true;
@@ -68,7 +72,11 @@ void cmd_go(Position& pos, std::istringstream& in) {
     }
     stop_search();
     g_stop = false;
+#ifdef __EMSCRIPTEN__
+    search(pos, limits, true, true);
+#else
     search_thread = std::thread([pos, limits] { search(pos, limits, true, true); });
+#endif
 }
 
 void cmd_setoption(std::istringstream& in) {
@@ -90,55 +98,69 @@ void cmd_setoption(std::istringstream& in) {
 
 }  // namespace
 
+// One UCI command. Returns false on "quit".
+bool uci_command(Position& pos, const std::string& line) {
+    std::istringstream in(line);
+    std::string cmd;
+    in >> cmd;
+    if (cmd == "uci") {
+        std::cout << "id name HemaChess 0.8\nid author Hema\n"
+                  << "option name Hash type spin default 16 min 1 max 4096\n"
+                  << "option name Threads type spin default 1 min 1 max 1\n"
+                  << "option name Move Overhead type spin default 30 min 0 max 5000\n"
+                  << "option name UseNNUE type check default " << (nnue_available() ? "true" : "false") << "\n"
+                  << "option name OwnBook type check default true\n"
+                  << "option name Personality type check default true\n"
+                  << "option name SpiceLevel type spin default 25 min 25 max 100\n"
+                  << "option name OpponentElo type spin default 0 min 0 max 3500\n"
+                  << "option name Contempt type spin default 20 min 0 max 200\n"
+                  << "uciok" << std::endl;
+    } else if (cmd == "isready") {
+        std::cout << "readyok" << std::endl;
+    } else if (cmd == "setoption") {
+        cmd_setoption(in);
+    } else if (cmd == "ucinewgame") {
+        stop_search();
+        pos.set_fen(START_FEN);
+        clear_search_state();
+    } else if (cmd == "position") {
+        stop_search();
+        cmd_position(pos, in);
+    } else if (cmd == "go") {
+        cmd_go(pos, in);
+    } else if (cmd == "stop") {
+        stop_search();
+    } else if (cmd == "d") {
+        std::cout << pos.to_string() << std::flush;
+    } else if (cmd == "eval") {
+        std::cout << "eval " << evaluate(pos) << " (side to move)" << std::endl;
+    } else if (cmd == "perftsuite") {
+        std::string arg;
+        in >> arg;
+        run_perft_suite(arg == "quick");
+    } else if (cmd == "bench") {
+        int depth = 0;
+        in >> depth;
+        run_bench(depth);
+    } else if (cmd == "quit") {
+        return false;
+    }
+    return true;
+}
+
 void uci_loop() {
     Position pos;
-    std::string line, cmd;
-    while (std::getline(std::cin, line)) {
-        std::istringstream in(line);
-        cmd.clear();
-        in >> cmd;
-        if (cmd == "uci") {
-            std::cout << "id name HemaChess 0.7\nid author Hema\n"
-                      << "option name Hash type spin default 16 min 1 max 4096\n"
-                      << "option name Threads type spin default 1 min 1 max 1\n"
-                      << "option name Move Overhead type spin default 30 min 0 max 5000\n"
-                      << "option name UseNNUE type check default " << (nnue_available() ? "true" : "false") << "\n"
-                      << "option name OwnBook type check default true\n"
-                      << "option name Personality type check default true\n"
-                      << "option name SpiceLevel type spin default 25 min 25 max 100\n"
-                      << "option name OpponentElo type spin default 0 min 0 max 3500\n"
-                      << "option name Contempt type spin default 20 min 0 max 200\n"
-                      << "uciok" << std::endl;
-        } else if (cmd == "isready") {
-            std::cout << "readyok" << std::endl;
-        } else if (cmd == "setoption") {
-            cmd_setoption(in);
-        } else if (cmd == "ucinewgame") {
-            stop_search();
-            pos.set_fen(START_FEN);
-            clear_search_state();
-        } else if (cmd == "position") {
-            stop_search();
-            cmd_position(pos, in);
-        } else if (cmd == "go") {
-            cmd_go(pos, in);
-        } else if (cmd == "stop") {
-            stop_search();
-        } else if (cmd == "d") {
-            std::cout << pos.to_string() << std::flush;
-        } else if (cmd == "eval") {
-            std::cout << "eval " << evaluate(pos) << " (side to move)" << std::endl;
-        } else if (cmd == "perftsuite") {
-            std::string arg;
-            in >> arg;
-            run_perft_suite(arg == "quick");
-        } else if (cmd == "bench") {
-            int depth = 0;
-            in >> depth;
-            run_bench(depth);
-        } else if (cmd == "quit") {
-            break;
-        }
-    }
+    std::string line;
+    while (std::getline(std::cin, line))
+        if (!uci_command(pos, line)) break;
     stop_search();
 }
+
+#ifdef __EMSCRIPTEN__
+// Browser build: the page's Web Worker calls this for each UCI line. Searches run
+// synchronously (no threads in the browser build), output goes through std::cout.
+extern "C" void hema_command(const char* line) {
+    static Position pos;
+    uci_command(pos, line);
+}
+#endif

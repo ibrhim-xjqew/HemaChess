@@ -1,6 +1,7 @@
 // Hema's personality: what makes a move "spicy". The search (search.cpp, choose_spicy)
 // only lets a spicy move replace the best one if it scores within g_spice_margin of it.
 #include "personality.h"
+#include <cstdlib>
 #include <algorithm>
 
 bool g_personality = true;

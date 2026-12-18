@@ -4,7 +4,6 @@
 // NNUE: 768 inputs (piece type x color x square, from each side's view) -> 128 hidden (shared
 // weights, one accumulator per side) -> clipped ReLU -> 1 output. Trained by nnue_train.cpp.
 constexpr int NNUE_INPUTS = 768;
-constexpr int NNUE_HIDDEN = 128;
 constexpr int NNUE_QA = 255;    // hidden layer quantisation
 constexpr int NNUE_QB = 64;     // output layer quantisation
 constexpr int NNUE_SCALE = 400; // network output 1.0 = 400 cp

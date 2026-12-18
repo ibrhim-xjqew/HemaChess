@@ -73,6 +73,11 @@ void Position::move_piece(int from, int to) {
     st.key ^= Zobrist::psq[p][from] ^ Zobrist::psq[p][to];
 }
 
+void Position::refresh_accumulator() {
+    acc_idx = 0;
+    if (g_nnue_track) nnue_refresh(accs[0], board);
+}
+
 bool Position::set_fen(const std::string& fen) {
     std::istringstream in(fen);
     std::string placement, side, castle, ep;
@@ -107,6 +112,7 @@ bool Position::set_fen(const std::string& fen) {
     st.halfmove = half;
     fullmove = full;
     st.key = compute_key();
+    refresh_accumulator();
     return popcount(bb[W_KING]) == 1 && popcount(bb[B_KING]) == 1;
 }
 
@@ -205,12 +211,19 @@ void Position::make_move(Move m) {
         st.ep = NO_SQ;
     }
 
+    PieceSq add[2], sub[3];
+    int n_add = 0, n_sub = 0;
+    sub[n_sub++] = {pc, from};
+    add[n_add++] = {is_promo(m) ? make_piece(us, promo_type(m)) : pc, to};
+
     if (flag == EP_CAPTURE) {
         int cap = to + (us == WHITE ? -8 : 8);
         st.captured = board[cap];
+        sub[n_sub++] = {st.captured, cap};
         remove(cap);
     } else if (is_capture(m)) {
         st.captured = board[to];
+        sub[n_sub++] = {st.captured, to};
         remove(to);
     }
 
@@ -221,8 +234,12 @@ void Position::make_move(Move m) {
         put(make_piece(us, promo_type(m)), to);
     } else if (flag == KING_CASTLE) {
         move_piece(from + 3, from + 1);
+        sub[n_sub++] = {make_piece(us, ROOK), from + 3};
+        add[n_add++] = {make_piece(us, ROOK), from + 1};
     } else if (flag == QUEEN_CASTLE) {
         move_piece(from - 4, from - 1);
+        sub[n_sub++] = {make_piece(us, ROOK), from - 4};
+        add[n_add++] = {make_piece(us, ROOK), from - 1};
     } else if (flag == DOUBLE_PUSH) {
         st.ep = (from + to) / 2;
         st.key ^= Zobrist::ep[file_of(st.ep)];
@@ -237,6 +254,10 @@ void Position::make_move(Move m) {
     stm = ~us;
     st.key ^= Zobrist::side;
     if (us == BLACK) ++fullmove;
+
+    if (size_t(acc_idx + 1) >= accs.size()) accs.resize(accs.size() * 2);
+    if (g_nnue_track) nnue_update(accs[acc_idx], accs[acc_idx + 1], add, n_add, sub, n_sub);
+    ++acc_idx;
 }
 
 void Position::make_null_move() {
@@ -281,4 +302,5 @@ void Position::unmake_move(Move m) {
 
     st = history.back();  // also restores the hash key
     history.pop_back();
+    --acc_idx;
 }

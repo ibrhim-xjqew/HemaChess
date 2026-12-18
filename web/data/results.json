@@ -1,0 +1,58 @@
+{
+ "stockfish": [
+  {
+   "opponent": "Stockfish 2400",
+   "games": 28,
+   "points": 15.5,
+   "tc": "60+0.6",
+   "version": "0.3"
+  },
+  {
+   "opponent": "Stockfish 2700",
+   "games": 56,
+   "points": 35.0,
+   "tc": "60+0.6",
+   "version": "0.7"
+  },
+  {
+   "opponent": "Stockfish 2900",
+   "games": 28,
+   "points": 4.5,
+   "tc": "60+0.6",
+   "version": "0.7"
+  },
+  {
+   "opponent": "Stockfish 3100",
+   "games": 28,
+   "points": 2.0,
+   "tc": "60+0.6",
+   "version": "0.7"
+  }
+ ],
+ "steps": [
+  {
+   "label": "3 \u00b7 memory + move order",
+   "elo": 282
+  },
+  {
+   "label": "4 \u00b7 null move",
+   "elo": 110
+  },
+  {
+   "label": "4 \u00b7 late move reductions",
+   "elo": 124
+  },
+  {
+   "label": "5 \u00b7 tuned evaluation",
+   "elo": 87
+  },
+  {
+   "label": "6 \u00b7 spicy personality",
+   "elo": -17
+  },
+  {
+   "label": "7 \u00b7 neural network",
+   "elo": 171
+  }
+ ]
+}

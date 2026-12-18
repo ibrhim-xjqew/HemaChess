@@ -5,6 +5,7 @@
 #include "eval.h"
 #include "nnue.h"
 #include "perft.h"
+#include "nnue_acc.h"
 #include "position.h"
 #include "tt.h"
 #include "tune.h"
@@ -24,8 +25,10 @@ int main(int argc, char* argv[]) {
     //   hemachess bench [depth]
     if (argc > 1) {
         std::string mode = argv[1];
-        if (mode == "perftsuite")
+        if (mode == "perftsuite") {
+            g_nnue_track = false;  // perft measures movegen speed only
             return run_perft_suite(argc > 2 && std::string(argv[2]) == "quick") ? 0 : 1;
+        }
         if (mode == "tune" && argc > 2)
             return run_tune(argv[2], argc > 3 ? std::stoi(argv[3]) : 1000);
         if (mode == "train" && argc > 3) return run_nnue_train(argc, argv);  // train <epochs> <files...>
