@@ -31,6 +31,8 @@ It plays gambits, looks for sacrifices and king attacks, and never picks a clear
 | Personality | true | Spicy move choice and contempt |
 | SpiceLevel | 25 | 25 = slight spice, 100 = wild (never below about -1 pawn) |
 | OpponentElo | 0 | If set, picks SpiceLevel automatically (2600+ → 25, 1000 → 100) |
+| UCI_LimitStrength | false | Play weaker, at about UCI_Elo |
+| UCI_Elo | 1500 | 600..3000, calibrated against Stockfish at 1400, 2000, 2600 |
 
 ## Build and test
 
@@ -68,5 +70,6 @@ and a results page (`python tools/make_web_data.py`). GitHub Pages deploys it on
 | 6 | Opening book, personality | -17 (price of style) |
 | 7 | NNUE | +171 |
 | 8 | Incremental NNUE, pruning, aspiration windows | +42, +301, +56 |
+| 9 | Strength limit (UCI_Elo) for human opponents | calibrated ±80 |
 
 ![Rating estimate](docs/img/ccrl_estimate.svg)

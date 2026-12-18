@@ -97,5 +97,8 @@ engine built with Emscripten (C:\emsdk; run C:\emsdk\emsdk_env.ps1, then emcmake
 and cmake --build (scratch)\build-web, which writes web/engine/). Runs in a Web Worker, synchronous search (no threads).
 Bump ENGINE_VERSION in web/app.js and the ?v= tags in index.html when engine/app files change (cache busting).
 Hall of fame: winners send a victory card; add it to web/data/hall_of_fame.json. tools/make_web_data.py builds web/data/results.json.
-Next: bigger net / more data, more search (singular extensions, continuation history), beatable strength levels for weak players. Ideas parked: brother-prep from his chess.com games,
+Step 9 done (v0.9): UCI_LimitStrength/UCI_Elo (search.cpp weak_choice: depth 1+(Elo-600)/200, softmax T=(2600-Elo)/24 cp,
+spice bonus). Calibrated vs SF UCI_Elo 1400/2000/2600 at 10+0.1 (within +-80). Web: Fair/Tougher(+300)/Full power; Hall of Fame tiers by Hema strength.
+Wasm needs -sSTACK_SIZE=8MB (64 KB default crashed deep searches). Page auto-restarts a crashed engine worker.
+Next: bigger net / more data, more search (singular extensions, continuation history). Ideas parked: brother-prep from his chess.com games,
 custom GUI after the engine is complete (GUI should set OpponentElo from the player's rating).

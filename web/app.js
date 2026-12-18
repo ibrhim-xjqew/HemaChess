@@ -2,7 +2,7 @@ import { Chess } from './vendor/chess.js';
 
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
-const ENGINE_VERSION = '0.8.1';  // bump to make browsers fetch a new engine build
+const ENGINE_VERSION = '0.9';  // bump to make browsers fetch a new engine build
 
 // ---------- state ----------
 const S = {
@@ -46,12 +46,21 @@ function onEngine(line) {
   $('thinking').classList.remove('on');
   const spicy = S.pendingSpice;
   S.pendingSpice = false;
-  play({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }, spicy);
+  const go = () => {
+    if (S.over || S.chess.turn() === S.you) return;
+    $('thinking').classList.remove('on');
+    play({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }, spicy);
+  };
+  // At limited strength the search is tiny: pause a moment so Hema doesn't move instantly.
+  const pause = S.strength && S.clock[S.chess.turn()] > 20000
+    ? Math.max(0, 400 + Math.random() * 900 - (performance.now() - S.askedAt)) : 0;
+  if (pause) { $('thinking').classList.add('on'); setTimeout(go, pause); } else go();
 }
 
 function askEngine() {
   if (S.over) return;
   S.pendingSpice = false;
+  S.askedAt = performance.now();
   $('thinking').classList.add('on');
   const moves = S.chess.history({ verbose: true }).map((m) => m.lan).join(' ');
   send('position startpos' + (moves ? ' moves ' + moves : ''));
@@ -308,7 +317,7 @@ function finish(winner, reason) {
 function pgn() {
   const c = S.chess;
   const white = S.you === 'w' ? S.name : 'Hema', black = S.you === 'b' ? S.name : 'Hema';
-  c.setHeader('Event', `Hema web game (${S.tcLabel}, spice ${S.spice})`);
+  c.setHeader('Event', `Hema web game (${S.tcLabel}, Hema ${hemaLabel()}, spice ${S.spice})`);
   c.setHeader('Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.'));
   c.setHeader('White', white); c.setHeader('Black', black);
   c.setHeader('Result', lastResult ? lastResult.pgnResult : '*');
@@ -322,7 +331,7 @@ async function copy(text, msg) {
 $('btn-pgn').onclick = () => copy(pgn(), 'PGN copied');
 $('btn-card').onclick = () => {
   const entry = {
-    name: S.name, rating: S.elo, spice: S.spice, tc: S.tcLabel,
+    name: S.name, rating: S.elo, hema: S.strength || 'full', spice: S.spice, tc: S.tcLabel,
     color: S.you === 'w' ? 'white' : 'black', date: new Date().toISOString().slice(0, 10),
     reason: lastResult.reason, moves: S.chess.history().length,
     pgn: pgn(),
@@ -353,7 +362,16 @@ function seg(id) {
   };
   return () => el.querySelector('.on').dataset.v;
 }
-const getColor = seg('seg-color'), getTc = seg('seg-tc');
+const getColor = seg('seg-color'), getTc = seg('seg-tc'), getStrength = seg('seg-strength');
+// Hema's UCI_Elo for each choice (0 = no limit). Calibrated on the Stockfish UCI_Elo scale.
+const strengthFor = (elo, choice) => choice === 'full' ? 0
+  : Math.max(600, Math.min(2900, Math.round(choice === 'hard' ? elo + 300 : elo)));
+const hemaLabel = () => S.strength ? String(S.strength) : 'full power';
+$('seg-strength').addEventListener('click', () => {
+  const v = getStrength();
+  $('strength-hint').textContent = v === 'fair' ? 'Hema plays at about your level.'
+    : v === 'hard' ? 'Hema plays about 300 points above you.' : 'No limit: Hema at about 2850. Legends only.';
+});
 
 function updateSpice() {
   const sp = spiceFor(+$('in-elo').value || 1200);
@@ -377,6 +395,7 @@ $('setup').addEventListener('close', () => {
   S.name = $('in-name').value.trim() || 'You';
   S.elo = Math.max(200, Math.min(3200, +$('in-elo').value || 1200));
   S.spice = spiceFor(S.elo);
+  S.strength = strengthFor(S.elo, getStrength());
   const c = getColor();
   S.you = c === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : c;
   const [base, inc] = getTc().split('+').map(Number);
@@ -397,7 +416,7 @@ function newGame() {
   $('name-bottom').textContent = S.name;
   $('sub-bottom').textContent = `rating ${S.elo}`;
   $('avatar-you').textContent = (S.name[0] || 'Y').toUpperCase();
-  $('sub-top').textContent = `engine · spice ${S.spice}`;
+  $('sub-top').textContent = `${hemaLabel()} · spice ${S.spice}`;
   $('spice-pill').textContent = `🌶 spice ${S.spice}`;
   startEngine();
   send('ucinewgame');
@@ -436,17 +455,19 @@ function showTab() {
 window.addEventListener('hashchange', showTab);
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const tier = (sp) => sp <= 40 ? ['legend', 'Legend'] : sp <= 70 ? ['master', 'Master'] : ['challenger', 'Challenger'];
+// Old entries (before the strength limit) have no "hema" field: Hema was at full power then.
+const hemaOf = (e) => e.hema === undefined || e.hema === 'full' ? 9999 : +e.hema;
+const tier = (e) => hemaOf(e) >= 9999 ? ['legend', 'Legend'] : hemaOf(e) >= 2000 ? ['master', 'Master'] : ['challenger', 'Challenger'];
 
 async function loadFame() {
   let list = [];
   try { list = await (await fetch('data/hall_of_fame.json', { cache: 'no-cache' })).json(); } catch { }
-  list.sort((a, b) => a.spice - b.spice || b.rating - a.rating);
+  list.sort((a, b) => hemaOf(b) - hemaOf(a) || a.rating - b.rating);
   $('fame-list').innerHTML = list.length ? list.map((e, i) => {
-    const [cls, label] = tier(e.spice);
+    const [cls, label] = tier(e);
     return `<div class="fame"><span class="rank">${i + 1}</span>
       <div><b>${esc(e.name)}</b><small>rating ${esc(e.rating)} · ${esc(e.color)} · ${esc(e.tc)} · ${esc(e.date)} · won ${esc(e.reason)}</small></div>
-      <span class="badge ${cls}">${label} · spice ${esc(e.spice)}</span></div>`;
+      <span class="badge ${cls}">${label} · Hema ${hemaOf(e) >= 9999 ? 'full power' : esc(e.hema)}</span></div>`;
   }).join('') : '<div class="empty"><div class="big">🏆</div><p><b>Nobody has beaten Hema yet.</b><br>Be the first name on this wall.</p></div>';
 }
 

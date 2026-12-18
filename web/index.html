@@ -6,7 +6,7 @@
 <title>Hema · a spicy chess engine</title>
 <meta name="description" content="Play chess against Hema, a home-made engine that loves sacrifices.">
 <link rel="icon" href="pieces/bN.svg">
-<link rel="stylesheet" href="style.css?v=0.8.1">
+<link rel="stylesheet" href="style.css?v=0.9">
 </head>
 <body>
 <header class="top">
@@ -64,11 +64,11 @@
   <section id="tab-fame" class="tab" hidden>
     <div class="page">
       <h1>Hall of Fame</h1>
-      <p class="lead">Everyone who has beaten Hema in a real game. The lower the spice, the harder the win: at spice 25 Hema plays at full strength.</p>
+      <p class="lead">Everyone who has beaten Hema in a real game, ranked by how strong Hema was playing.</p>
       <div class="tiers">
-        <div class="tier"><span class="badge legend">Legend</span> beat Hema at spice 25–40</div>
-        <div class="tier"><span class="badge master">Master</span> spice 41–70</div>
-        <div class="tier"><span class="badge challenger">Challenger</span> spice 71–100</div>
+        <div class="tier"><span class="badge legend">Legend</span> beat Hema at full power</div>
+        <div class="tier"><span class="badge master">Master</span> Hema set to 2000+</div>
+        <div class="tier"><span class="badge challenger">Challenger</span> Hema below 2000</div>
       </div>
       <div id="fame-list" class="fame-list"></div>
     </div>
@@ -97,6 +97,12 @@
     </label>
     <div class="spice-meter"><span>Spice</span><div class="meter"><i id="spice-bar"></i></div><b id="spice-val">81</b></div>
     <p class="hint" id="spice-hint">Hema will gamble a lot to make it fun.</p>
+    <div class="field"><span>Hema's strength</span>
+      <div class="seg" id="seg-strength">
+        <button type="button" data-v="fair" class="on">Fair</button><button type="button" data-v="hard">Tougher</button><button type="button" data-v="full">Full power</button>
+      </div>
+    </div>
+    <p class="hint" id="strength-hint">Hema plays at about your level.</p>
     <div class="field"><span>Your color</span>
       <div class="seg" id="seg-color">
         <button type="button" data-v="w">White</button><button type="button" data-v="r" class="on">Random</button><button type="button" data-v="b">Black</button>
@@ -131,6 +137,6 @@
 </dialog>
 
 <footer>Hema is a home-made chess engine · pieces by Colin M.L. Burnett (CC BY-SA 3.0) · rules by chess.js</footer>
-<script type="module" src="app.js?v=0.8.1"></script>
+<script type="module" src="app.js?v=0.9"></script>
 </body>
 </html>

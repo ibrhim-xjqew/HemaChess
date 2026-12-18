@@ -93,6 +93,8 @@ void cmd_setoption(std::istringstream& in) {
     else if (name == "SpiceLevel") g_spice_level = std::clamp(std::stoi(value), 25, 100);
     else if (name == "OpponentElo") g_opponent_elo = std::stoi(value);
     else if (name == "Contempt") g_contempt = std::stoi(value);
+    else if (name == "UCI_LimitStrength") g_limit_strength = value == "true";
+    else if (name == "UCI_Elo") g_strength_elo = std::clamp(std::stoi(value), 600, 3000);
     // Threads is accepted but ignored (single-threaded search).
 }
 
@@ -104,7 +106,7 @@ bool uci_command(Position& pos, const std::string& line) {
     std::string cmd;
     in >> cmd;
     if (cmd == "uci") {
-        std::cout << "id name HemaChess 0.8\nid author Hema\n"
+        std::cout << "id name HemaChess 0.9\nid author Hema\n"
                   << "option name Hash type spin default 16 min 1 max 4096\n"
                   << "option name Threads type spin default 1 min 1 max 1\n"
                   << "option name Move Overhead type spin default 30 min 0 max 5000\n"
@@ -114,6 +116,8 @@ bool uci_command(Position& pos, const std::string& line) {
                   << "option name SpiceLevel type spin default 25 min 25 max 100\n"
                   << "option name OpponentElo type spin default 0 min 0 max 3500\n"
                   << "option name Contempt type spin default 20 min 0 max 200\n"
+                  << "option name UCI_LimitStrength type check default false\n"
+                  << "option name UCI_Elo type spin default 1500 min 600 max 3000\n"
                   << "uciok" << std::endl;
     } else if (cmd == "isready") {
         std::cout << "readyok" << std::endl;

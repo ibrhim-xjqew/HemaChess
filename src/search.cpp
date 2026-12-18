@@ -7,6 +7,7 @@
 #include <cstring>
 #include <iostream>
 #include <memory>
+#include <random>
 #include <sstream>
 #include <thread>
 #include "book.h"
@@ -17,8 +18,15 @@
 
 std::atomic<bool> g_stop{false};
 int g_move_overhead = 30;
+bool g_limit_strength = false;
+int g_strength_elo = 1500;
 
 namespace {
+
+// Strength limit tuning (see calibration in docs/JOURNAL.md, step 9).
+int strength_depth() { return std::clamp(1 + (g_strength_elo - 600) / 200, 1, 14); }
+// Softmax temperature in cp: how far below the best move a move can be and still get picked.
+int strength_temperature() { return std::max(0, (2600 - g_strength_elo) / 24); }
 
 constexpr int INF = 32000;
 constexpr int MATE_BOUND = MATE - MAX_PLY;
@@ -395,6 +403,43 @@ struct Searcher {
         return choice;
     }
 
+    // Strength limit: score every root move with a search one ply shallower, then pick one at
+    // random with weight exp((score - best) / T). Spicy moves get a small bonus, so a weakened
+    // Hema still prefers fun mistakes (sacrifices, attacks) over dull ones.
+    Move weak_choice(const MoveList& root, Move best, int best_score, int depth) {
+        const int T = strength_temperature();
+        if (T <= 0) return best;
+        // Every move (the best one too) is scored at the same depth, so they compare fairly.
+        const int floor = best_score - 4 * T - 150;
+        std::vector<std::pair<Move, double>> scored;
+        double top = -INF;
+        for (int i = 0; i < root.size; ++i) {
+            Move m = root.moves[i];
+            pos.make_move(m);
+            int s = -negamax(std::max(0, depth - 1), -INF, -floor, 1);
+            pos.unmake_move(m);
+            if (stopped) break;
+            if (s <= floor) continue;
+            const double util = s + spice_static(pos, m) * spice_level() / 400.0;
+            scored.push_back({m, util});
+            top = std::max(top, util);
+        }
+        std::vector<std::pair<Move, double>> cand;
+        double total = 0;
+        for (auto& [m, util] : scored) {
+            const double w = std::exp((util - top) / T);
+            cand.push_back({m, w});
+            total += w;
+        }
+        if (cand.empty()) return best;
+        static std::mt19937 rng(std::random_device{}());
+        double r = std::uniform_real_distribution<double>(0, total)(rng);
+        for (auto& [m, w] : cand) {
+            if ((r -= w) <= 0) return m;
+        }
+        return cand.back().first;
+    }
+
     void setup_time() {
         Color us = pos.side_to_move();
         if (limits.movetime >= 0) {
@@ -452,6 +497,8 @@ SearchResult search(Position pos, const SearchLimits& limits, bool verbose, bool
     if (root.size) result.best = root.moves[0];
 
     int max_depth = limits.depth > 0 ? std::min(limits.depth, MAX_PLY - 1) : MAX_PLY - 1;
+    const bool weak = g_limit_strength && !limits.infinite && limits.depth == 0;
+    if (weak) max_depth = std::min(max_depth, strength_depth());
     // With one legal move there is nothing to think about (unless analysing).
     if (root.size == 1 && s->hard_ms) max_depth = 1;
 
@@ -500,7 +547,11 @@ SearchResult search(Position pos, const SearchLimits& limits, bool verbose, bool
 
     // Personality pass: may swap the best move for a spicier one that is nearly as good.
     // Gets a bit of extra time (or nodes); skipped when analysing, at fixed depth, near mates.
-    if (g_personality && !limits.infinite && limits.depth == 0 && root.size > 1 && result.depth >= 5
+    if (weak && root.size > 1 && std::abs(result.score) < MATE_BOUND && !g_stop.load()) {
+        s->stopped = false;
+        if (s->hard_ms) s->hard_ms = std::max(s->hard_ms, s->elapsed() + s->soft_ms);
+        result.best = s->weak_choice(root, result.best, result.score, result.depth);
+    } else if (!weak && g_personality && !limits.infinite && limits.depth == 0 && root.size > 1 && result.depth >= 5
         && std::abs(result.score) < MATE_BOUND && !g_stop.load()) {
         s->stopped = false;
         if (s->hard_ms) s->hard_ms = std::min(s->hard_ms, std::max(s->soft_ms, s->elapsed() * 4 / 3));

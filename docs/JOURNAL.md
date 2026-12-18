@@ -377,3 +377,37 @@ install. It searches about 860k positions per second in the browser, a third of 
 | Game over | Results page |
 |---|---|
 | ![Game over](img/web_over.jpg) | ![Results](img/web_results.jpg) |
+
+## Step 9: Strength limit, so friends can win (2026-12-18)
+
+**Why:** even at spice 100 Hema played around 2700, so a 1200 player had no chance. Now the website
+asks for your rating and Hema plays at about that level.
+
+**How** (UCI options `UCI_LimitStrength` and `UCI_Elo`, 600-3000):
+- **Shallower search:** depth = 1 + (Elo - 600) / 200, so 1 ply at 600 and 11 plies at 2600.
+- **Human-like mistakes:** every root move is scored at the same depth, then one is drawn at random with
+  weight exp((score - best) / T), where T = (2600 - Elo) / 24 cp. A 1200 setting (T = 58 cp) often picks a
+  move half a pawn worse, and sometimes a real blunder.
+- **Still spicy:** spicy moves get a small bonus in that draw, so weak Hema prefers fun mistakes
+  (sacrifices, attacks) over dull ones. The opening book stays on: gambits at every level.
+- Full strength is unchanged (same node count on the fixed test search).
+
+**Calibration** against Stockfish limited to the same rating, 10+0.1:
+
+| Hema set to | First try | Final |
+|---|---|---|
+| 1400 | 0/40 (T too high) | **36/60 (+70 ± 79)** |
+| 2000 | 0/40 | **24.5/60 (-64 ± 91)** |
+| 2600 | 20/40 (0 ± 111) | same (no randomness at 2600) |
+
+Stockfish can't be limited below 1320, so the settings under 1300 are extrapolated.
+
+**Website:** a new "Hema's strength" choice: **Fair** (your rating), **Tougher** (+300) or **Full power**
+(no limit, about 2850). At limited strength Hema pauses 0.4-1.3 s before moving so it doesn't feel robotic.
+The Hall of Fame now ranks by how strong Hema was: Legend (full power), Master (Hema 2000+),
+Challenger (below 2000).
+
+**Bug fixed:** Sara (1200) beat Hema on time at 1+0: the browser engine had crashed. Emscripten's default
+stack is only 64 KB, and a deep search overflowed it ("memory access out of bounds"). Replaying her
+game in a test worker reproduced it at move 10. The fix is an 8 MB stack, and the page now restarts the
+engine automatically if it ever crashes. She is the first name in the Hall of Fame.
