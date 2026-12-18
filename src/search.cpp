@@ -60,6 +60,7 @@ struct Searcher {
     Move pv[MAX_PLY + 1][MAX_PLY + 1];
     int pv_len[MAX_PLY + 1];
     Move killers[MAX_PLY + 1][2] = {};
+    int evals[MAX_PLY + 2] = {};      // static eval per ply, for the "improving" flag
 
     int64_t elapsed() const {
         return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count();
@@ -149,6 +150,8 @@ struct Searcher {
         for (int i = 0; i < list.size; ++i) {
             pick(list, scores, i);
             Move m = list.moves[i];
+            // Skip captures that lose material (static exchange), unless escaping check.
+            if (!in_check && !is_promo(m) && see(pos, m) < 0) continue;
 
             pos.make_move(m);
             int score = -qsearch(-beta, -alpha, ply + 1);
@@ -199,6 +202,19 @@ struct Searcher {
 
         const Color us = pos.side_to_move();
         const int static_eval = in_check ? -INF : evaluate(pos);
+        evals[ply] = static_eval;
+        // Is our position better than two plies ago? Then prune less aggressively.
+        const bool improving = !in_check && ply >= 2 && static_eval > evals[ply - 2];
+
+        if (!pv_node && !in_check && ply > 0 && std::abs(beta) < MATE_BOUND) {
+            // Reverse futility pruning: far above beta at low depth, assume it holds.
+            if (depth <= 7 && static_eval - 80 * (depth - improving) >= beta) return static_eval;
+            // Razoring: far below alpha, check with quiescence only.
+            if (depth <= 2 && static_eval + 250 * depth < alpha) {
+                int s = qsearch(alpha, alpha + 1, ply);
+                if (s <= alpha) return s;
+            }
+        }
 
         // Null move pruning: give the opponent a free move. If we still beat beta with a
         // reduced search, this node is almost certainly a cutoff. Skipped in pawn endings
@@ -212,6 +228,9 @@ struct Searcher {
             if (stopped) return 0;
             if (score >= beta) return score >= MATE_BOUND ? beta : score;
         }
+
+        // Internal iterative reduction: no TT move means poor ordering here; search shallower.
+        if (depth >= 4 && tt_move == NO_MOVE) --depth;
 
         MoveList list;
         generate_legal(pos, list);
@@ -231,8 +250,26 @@ struct Searcher {
             const bool quiet = !is_capture(m) && !is_promo(m);
             const int hist = quiet ? History[us][from_sq(m)][to_sq(m)] : 0;
 
+            // Shallow-depth pruning of hopeless moves (never the first move, never in check).
+            const bool can_prune = !pv_node && !in_check && best > -MATE_BOUND && ply > 0;
+            if (can_prune && quiet && depth <= 8
+                && num_quiets >= (3 + depth * depth) / (improving ? 1 : 2)) {  // late move pruning
+                quiets[num_quiets++] = m;
+                continue;
+            }
+            if (can_prune && depth <= 6
+                && see(pos, m) < (quiet ? -30 * depth * depth : -100 * depth))  // SEE pruning
+                continue;
+
             pos.make_move(m);
             const bool gives_check = pos.in_check();
+            // Futility pruning: a quiet move can't lift a hopeless static eval above alpha.
+            if (can_prune && quiet && !gives_check && depth <= 6
+                && static_eval + 100 + 100 * depth <= alpha) {
+                pos.unmake_move(m);
+                quiets[num_quiets++] = m;
+                continue;
+            }
             const int new_depth = depth - 1;
             int score;
             if (i == 0) {
@@ -419,7 +456,28 @@ SearchResult search(Position pos, const SearchLimits& limits, bool verbose, bool
     if (root.size == 1 && s->hard_ms) max_depth = 1;
 
     for (int depth = 1; depth <= max_depth && root.size; ++depth) {
-        int score = s->negamax(depth, -INF, INF, 0);
+        // Aspiration window: expect a score near the last one; widen and retry if outside.
+        int score;
+        int delta = 25;
+        int alpha = -INF, beta = INF;
+        if (depth >= 5 && std::abs(result.score) < MATE_BOUND) {
+            alpha = std::max(-INF, result.score - delta);
+            beta = std::min(INF, result.score + delta);
+        }
+        while (true) {
+            score = s->negamax(depth, alpha, beta, 0);
+            if (s->stopped) break;
+            if (score <= alpha) {
+                beta = (alpha + beta) / 2;
+                alpha = std::max(-INF, score - delta);
+            } else if (score >= beta) {
+                beta = std::min(INF, score + delta);
+            } else {
+                break;
+            }
+            delta += delta;
+            if (delta > 1000) alpha = -INF, beta = INF;
+        }
         if (s->stopped) break;
 
         s->root_best = s->pv[0][0];
