@@ -19,7 +19,7 @@ if(EMSCRIPTEN)
   add_executable(hemachess ${ENGINE_SOURCES})
   target_link_options(hemachess PRIVATE -O3 -sMODULARIZE=1 -sEXPORT_NAME=HemaChess
     -sEXPORTED_FUNCTIONS=_main,_hema_command -sEXPORTED_RUNTIME_METHODS=ccall
-    -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=67108864 -sEXIT_RUNTIME=0 -sENVIRONMENT=worker)
+    -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=67108864 -sSTACK_SIZE=8388608 -sEXIT_RUNTIME=0 -sENVIRONMENT=worker)
   set_target_properties(hemachess PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/web/engine)
   return()
 endif()

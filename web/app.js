@@ -2,7 +2,7 @@ import { Chess } from './vendor/chess.js';
 
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
-const ENGINE_VERSION = '0.8';  // bump to make browsers fetch a new engine build
+const ENGINE_VERSION = '0.8.1';  // bump to make browsers fetch a new engine build
 
 // ---------- state ----------
 const S = {
@@ -26,7 +26,15 @@ function startEngine() {
   if (worker) worker.terminate();
   worker = new Worker('engine-worker.js?v=' + ENGINE_VERSION);
   worker.onmessage = (e) => onEngine(String(e.data));
+  // If the engine ever crashes, restart it and ask again, so Hema never "freezes" on its clock.
+  worker.onerror = () => {
+    startEngine();
+    if (!S.over && S.running && S.chess.turn() !== S.you) askEngine();
+  };
   send('uci');
+  send(`setoption name OpponentElo value ${S.elo}`);
+  send(`setoption name UCI_LimitStrength value ${S.strength ? 'true' : 'false'}`);
+  if (S.strength) send(`setoption name UCI_Elo value ${S.strength}`);
 }
 const send = (cmd) => worker.postMessage(cmd);
 
@@ -392,7 +400,6 @@ function newGame() {
   $('sub-top').textContent = `engine · spice ${S.spice}`;
   $('spice-pill').textContent = `🌶 spice ${S.spice}`;
   startEngine();
-  send(`setoption name OpponentElo value ${S.elo}`);
   send('ucinewgame');
   sync(); drawSquares(); renderMoves(); renderClocks(); renderScore();
   if (S.you === 'b') { S.running = true; S.lastTick = performance.now(); askEngine(); }
