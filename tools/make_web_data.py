@@ -33,7 +33,10 @@ steps = [
     {"label": "5 · tuned evaluation", "elo": 87},
     {"label": "6 · spicy personality", "elo": -17},
     {"label": "7 · neural network", "elo": 171},
-] + data.get("web_steps", [])
+    {"label": "8 · faster network updates", "elo": 42},
+    {"label": "8 · smarter pruning", "elo": 301},
+    {"label": "8 · aspiration windows", "elo": 56},
+]
 
 out = ROOT / "web/data/results.json"
 out.parent.mkdir(parents=True, exist_ok=True)

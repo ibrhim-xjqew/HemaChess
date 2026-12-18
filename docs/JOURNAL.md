@@ -323,3 +323,57 @@ it mates with 35... Be7#.
 
 **Next ideas:** a bigger network (256 hidden units) trained on more and deeper data, and incremental
 accumulator updates (faster search). Both are cheap to try now that the pipeline exists.
+
+
+## Step 8: Faster search, and Hema goes online (2026-12-18)
+
+**Engine (v0.8):** three search upgrades, each tested by its own SPRT match against the version before.
+
+| Change | What it does | SPRT, 10+0.1 |
+|---|---|---|
+| Incremental NNUE | `make_move` updates the network's first layer for the 2-4 pieces that moved, instead of rebuilding it at every evaluation. Same moves, about 25% faster. | **+42 ± 14** (1368 games) |
+| Pruning | Reverse futility pruning, razoring, futility pruning, late move pruning, SEE pruning (main search and quiescence), internal iterative reduction, with an "improving" flag. Depth-12 tree is 50x smaller. | **+301 ± 43** (352 games) |
+| Aspiration windows | Each new depth first searches a narrow window around the last score, and widens it only if the score falls outside. | **+56 ± 16** (1040 games) |
+
+**vs Elo-limited Stockfish, 60+0.6, 28 games each:**
+
+| Stockfish | v0.7 | v0.8 |
+|---|---|---|
+| 2500 | | **25.5/28 (91%)** |
+| 2700 | 35/56 (63%) | **23/28 (82%)** |
+| 2900 | 4.5/28 (16%) | **7/28 (25%)** |
+| 3100 | 2/28 (7%) | **4.5/28 (16%)** |
+
+**Estimate after step 8: about 2850 on the CCRL-like scale (±100).** Self-play gained about +400, but gains
+against a different engine are always smaller than in self-play.
+
+![Strength per step](img/elo_progress.svg)
+
+![Rating estimate](img/ccrl_estimate.svg)
+
+**Showcase game:** [Hema 0.8 vs Stockfish 3100](games/step8.pgn). Hema (White) mates Stockfish 3100 with 41. Rh8#.
+
+![Mate vs Stockfish 3100](img/step8_final.svg)
+
+### The website
+
+Hema now runs in the browser. The engine is compiled to WebAssembly with Emscripten
+(`emcmake cmake -S . -B build-web`) and runs in a Web Worker, so there is no server and nothing to
+install. It searches about 860k positions per second in the browser, a third of the native speed.
+
+- **Play:** a board styled like chess.com's (cburnett pieces), with drag or click moves, clocks,
+  a move list and a sound on each move. Hema's spicy moves get a 🌶 in the move list and a toast.
+- **Your rating sets the spice:** the setup dialog asks for your rating and shows the spice level it gives.
+- **Score:** each player's wins, draws and losses against Hema are kept in the browser.
+- **Hall of Fame:** winners copy a "victory card" (name, rating, spice, PGN) and send it in; entries go in
+  `web/data/hall_of_fame.json`. Tiers: Legend (spice 25-40), Master (41-70), Challenger (71-100).
+- **Results:** the Stockfish matches and Elo gained per step (`python tools/make_web_data.py`).
+- Deployed to GitHub Pages by `.github/workflows/pages.yml` on every push that changes `web/`.
+
+| Setup | Playing |
+|---|---|
+| ![Setup](img/web_setup.jpg) | ![Play](img/web_play.jpg) |
+
+| Game over | Results page |
+|---|---|
+| ![Game over](img/web_over.jpg) | ![Results](img/web_results.jpg) |

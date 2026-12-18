@@ -169,17 +169,21 @@ def charts(md):
         loss_chart(log, IMG / "nnue_training.svg")
     md.append("## Progress and personality in numbers\n")
     bar_chart(IMG / "elo_progress.svg", "Strength gained per step (self-play SPRT, Elo)",
-              "Each bar: the new step vs the step before, 10+0.1. Total since step 2: about +757.",
+              "Each bar: the new step vs the step before, 10+0.1. Total since step 2: about +1156.",
               [("Step 3: hash table + ordering", 282, ""), ("Step 4a: null move pruning", 110, ""),
                ("Step 4b: late move reductions", 124, ""), ("Step 5: tuned evaluation", 87, ""),
                ("Step 6: personality (level 25)", -17, "(price of style)"),
-               ("Step 7: NNUE evaluation", 171, "")],
-              vmin=-50, vmax=300, ticks=7)
+               ("Step 7: NNUE evaluation", 171, ""),
+               ("Step 8a: incremental NNUE", 42, ""),
+               ("Step 8b: pruning (RFP, LMP, futility, SEE)", 301, ""),
+               ("Step 8c: aspiration windows", 56, "")],
+              vmin=-50, vmax=350, ticks=8)
     bar_chart(IMG / "ccrl_estimate.svg", "Estimated rating (CCRL-like scale, vs Elo-limited Stockfish)",
               "Calibration matches at 60+0.6; error bars about +-100.",
               [("Step 2", 2070, "(10+0.1, rough)"), ("Step 3", 2450, ""), ("Step 4", 2650, ""),
                ("Step 5", 2725, "(derived: step 4 + 77)"), ("Step 6, level 25", 2710, "(derived: -17)"),
-               ("Step 7, NNUE", 2750, "(35/56 vs SF 2700, 4.5/28 vs SF 2900)")],
+               ("Step 7, NNUE", 2750, "(35/56 vs SF 2700, 4.5/28 vs SF 2900)"),
+               ("Step 8, search", 2850, "(23/28 vs SF 2700, 7/28 vs SF 2900)")],
               vmin=0, vmax=3000, ticks=6)
     bar_chart(IMG / "spice_cost.svg", "Spice level: Elo cost vs Hema 0.5",
               "SpiceLevel 25 is the default; OpponentElo picks the level from the player's rating.",

@@ -175,6 +175,62 @@
       "points": 2.0,
       "tc": "60+0.6",
       "date": "2026-12-18"
+    },
+    {
+      "step": "8a",
+      "opponent": "v0.7 (SPRT, incremental NNUE)",
+      "games": 1368,
+      "points": 766.0,
+      "tc": "10+0.1",
+      "date": "2026-12-18"
+    },
+    {
+      "step": "8b",
+      "opponent": "8a (SPRT, pruning)",
+      "games": 352,
+      "points": 299.0,
+      "tc": "10+0.1",
+      "date": "2026-12-18"
+    },
+    {
+      "step": "8c",
+      "opponent": "8b (SPRT, aspiration windows)",
+      "games": 1040,
+      "points": 603.0,
+      "tc": "10+0.1",
+      "date": "2026-12-18"
+    },
+    {
+      "step": "8",
+      "opponent": "Stockfish 2500 (60+0.6)",
+      "games": 28,
+      "points": 25.5,
+      "tc": "60+0.6",
+      "date": "2026-12-18"
+    },
+    {
+      "step": "8",
+      "opponent": "Stockfish 2700 (60+0.6)",
+      "games": 28,
+      "points": 23.0,
+      "tc": "60+0.6",
+      "date": "2026-12-18"
+    },
+    {
+      "step": "8",
+      "opponent": "Stockfish 2900 (60+0.6)",
+      "games": 28,
+      "points": 7.0,
+      "tc": "60+0.6",
+      "date": "2026-12-18"
+    },
+    {
+      "step": "8",
+      "opponent": "Stockfish 3100 (60+0.6)",
+      "games": 28,
+      "points": 4.5,
+      "tc": "60+0.6",
+      "date": "2026-12-18"
     }
   ]
 }

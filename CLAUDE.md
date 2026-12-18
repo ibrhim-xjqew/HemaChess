@@ -90,5 +90,12 @@ Step 7 done: NNUE 768->128x2->1 (src/nnue.cpp inference, full refresh per eval; 
 src/datagen.cpp). Pipeline: 14x hemachess gen <out> 10000 10000 <seed> -> hemachess train 20 <files> (from
 project root, writes src/nnue_weights.h; touch src/nnue.cpp so ninja rebuilds). 10M positions, 2.6 min training.
 +171 +/- 33 vs old eval (SPRT), +168 at 60+0.6, 35/56 vs SF 2700 at 60+0.6: about 2750. UseNNUE option. Version 0.7.
-Next: bigger net / more data, incremental accumulator, or more search work. Ideas parked: brother-prep from his chess.com games,
+Step 8 done (v0.8): incremental NNUE accumulator in Position (+42), RFP/razoring/futility/LMP/SEE pruning/IIR (+301),
+aspiration windows (+56). 82% vs SF 2700, 25% vs SF 2900, 16% vs SF 3100 at 60+0.6: about 2850. Bench depth 8 = 111,173.
+Website in web/ (GitHub Pages, deployed by .github/workflows/pages.yml; private repo ibrhim-xjqew/HemaChess, Pro plan):
+engine built with Emscripten (C:\emsdk; run C:\emsdk\emsdk_env.ps1, then emcmake cmake -S . -B (scratch)\build-web -G Ninja
+and cmake --build (scratch)\build-web, which writes web/engine/). Runs in a Web Worker, synchronous search (no threads).
+Bump ENGINE_VERSION in web/app.js and the ?v= tags in index.html when engine/app files change (cache busting).
+Hall of fame: winners send a victory card; add it to web/data/hall_of_fame.json. tools/make_web_data.py builds web/data/results.json.
+Next: bigger net / more data, more search (singular extensions, continuation history), beatable strength levels for weak players. Ideas parked: brother-prep from his chess.com games,
 custom GUI after the engine is complete (GUI should set OpponentElo from the player's rating).
