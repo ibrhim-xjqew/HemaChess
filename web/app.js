@@ -15,6 +15,7 @@ const S = {
   over: false, gameId: 0,
   sel: null, pieces: new Map(), spicyPly: new Set(),
   pendingSpice: false,
+  premoves: [],        // queued {from, to}, played one by one after Hema's moves
 };
 
 // Same mapping as the engine's OpponentElo option: 2600+ -> 25, 1000 -> 100.
@@ -46,8 +47,9 @@ function onEngine(line) {
   $('thinking').classList.remove('on');
   const spicy = S.pendingSpice;
   S.pendingSpice = false;
+  const game = S.gameId;
   const go = () => {
-    if (S.over || S.chess.turn() === S.you) return;
+    if (game !== S.gameId || S.over || S.chess.turn() === S.you) return;
     $('thinking').classList.remove('on');
     play({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }, spicy);
   };
@@ -69,6 +71,7 @@ function askEngine() {
 
 // ---------- board ----------
 const board = $('board');
+let drag = null;
 function xy(sq) {
   const f = FILES.indexOf(sq[0]), r = +sq[1] - 1;
   return S.flipped ? [7 - f, r] : [f, 7 - r];
@@ -100,24 +103,48 @@ function drawSquares() {
   highlight();
 }
 
+// The position shown on the board: the real one with the queued premoves applied.
+function shown() {
+  const v = new Map();
+  for (const row of S.chess.board()) for (const p of row) if (p) v.set(p.square, p.color + p.type.toUpperCase());
+  for (const { from, to } of S.premoves) {
+    const code = v.get(from);
+    if (!code) continue;
+    v.delete(from);
+    v.set(to, code[1] === 'P' && '18'.includes(to[1]) ? code[0] + 'Q' : code);
+    if (code[1] === 'K' && from[0] === 'e' && 'cg'.includes(to[0])) {   // castling: bring the rook too
+      const [rf, rt] = to[0] === 'g' ? ['h' + to[1], 'f' + to[1]] : ['a' + to[1], 'd' + to[1]];
+      if (v.get(rf) === code[0] + 'R') { v.delete(rf); v.set(rt, code[0] + 'R'); }
+    }
+  }
+  return v;
+}
+
+// Make the piece elements match shown(), reusing elements so nothing flickers.
 function sync() {
-  const want = new Map();
-  for (const row of S.chess.board()) for (const p of row) if (p) want.set(p.square, p.color + p.type.toUpperCase());
-  for (const [sq, el] of S.pieces) if (want.get(sq) !== el.dataset.p) { el.remove(); S.pieces.delete(sq); }
+  const want = shown(), spare = [];
+  for (const [sq, el] of S.pieces) if (want.get(sq) !== el.dataset.p) { spare.push(el); S.pieces.delete(sq); }
   for (const [sq, code] of want) if (!S.pieces.has(sq)) {
-    const el = document.createElement('div');
-    el.className = 'pc'; el.dataset.p = code;
-    el.innerHTML = `<img src="pieces/${code}.svg" alt="${code}" draggable="false">`;
+    const i = spare.findIndex((e) => e.dataset.p === code);
+    let el = i >= 0 ? spare.splice(i, 1)[0] : null;
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'pc'; el.dataset.p = code;
+      el.innerHTML = `<img src="pieces/${code}.svg" alt="${code}" draggable="false">`;
+      board.appendChild(el);
+    }
+    el.classList.remove('drag');
     el.style.transition = 'none';
     place(el, sq);
-    board.appendChild(el);
     requestAnimationFrame(() => (el.style.transition = ''));
     S.pieces.set(sq, el);
   }
+  spare.forEach((el) => el.remove());
+  if (drag && S.pieces.get(drag.sq) !== drag.el) drag = null;   // the dragged piece is gone
 }
 
 function highlight() {
-  board.querySelectorAll('.sq').forEach((d) => d.classList.remove('last', 'sel', 'check'));
+  board.querySelectorAll('.sq').forEach((d) => d.classList.remove('last', 'sel', 'check', 'pre'));
   board.querySelectorAll('.dot').forEach((d) => d.remove());
   const hist = S.chess.history({ verbose: true });
   const last = hist[hist.length - 1];
@@ -127,20 +154,79 @@ function highlight() {
     for (const row of S.chess.board()) for (const p of row)
       if (p && p.type === 'k' && p.color === S.chess.turn()) at(p.square).classList.add('check');
   }
+  for (const m of S.premoves) { at(m.from).classList.add('pre'); at(m.to).classList.add('pre'); }
   if (S.sel) {
     at(S.sel).classList.add('sel');
-    for (const m of S.chess.moves({ square: S.sel, verbose: true })) {
+    const v = shown();
+    const targets = myTurn() ? S.chess.moves({ square: S.sel, verbose: true }).map((m) => [m.to, m.captured])
+      : premoveTargets(S.sel).map((to) => [to, v.has(to)]);
+    for (const [to, cap] of targets) {
       const d = document.createElement('div');
-      d.className = 'dot' + (m.captured ? ' cap' : '');
-      const [x, y] = xy(m.to);
+      d.className = 'dot' + (cap ? ' cap' : '');
+      const [x, y] = xy(to);
       d.style.left = x * 12.5 + '%'; d.style.top = y * 12.5 + '%';
       board.appendChild(d);
     }
   }
 }
 
+// ---------- premoves ----------
+const myTurn = () => S.chess.turn() === S.you;
+const isMine = (sq) => (shown().get(sq) || '')[0] === S.you;
+
+// Every square the piece could reach if the board changes: blockers are ignored and
+// own pieces are allowed as targets (to recapture). Legality is checked when it is played.
+function premoveTargets(sq) {
+  const type = shown().get(sq)[1], f = FILES.indexOf(sq[0]), r = +sq[1], out = [];
+  const add = (x, y) => { if (x >= 0 && x < 8 && y >= 1 && y <= 8) out.push(FILES[x] + y); };
+  const D = [[1, 1], [1, -1], [-1, 1], [-1, -1]], O = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const rays = (dirs, n) => { for (const [a, b] of dirs) for (let i = 1; i <= n; i++) add(f + a * i, r + b * i); };
+  if (type === 'P') {
+    const up = S.you === 'w' ? 1 : -1;
+    add(f, r + up); add(f - 1, r + up); add(f + 1, r + up);
+    if (r === (S.you === 'w' ? 2 : 7)) add(f, r + 2 * up);
+  } else if (type === 'N') {
+    for (const a of [1, 2]) for (const x of [a, -a]) for (const y of [3 - a, a - 3]) add(f + x, r + y);
+  } else if (type === 'K') {
+    rays([...D, ...O], 1);
+    const c = S.chess.getCastlingRights(S.you);
+    if (sq === (S.you === 'w' ? 'e1' : 'e8')) { if (c.k) add(6, r); if (c.q) add(2, r); }
+  } else rays(type === 'B' ? D : type === 'R' ? O : [...D, ...O], 7);
+  return out;
+}
+
+function addPremove(from, to) {
+  if (!premoveTargets(from).includes(to)) return false;
+  S.premoves.push({ from, to });
+  S.sel = null;
+  sync(); highlight();
+  return true;
+}
+function clearPremoves() {
+  if (!S.premoves.length && !S.sel) return;
+  S.premoves = []; S.sel = null;
+  sync(); highlight();
+}
+// Hema has just moved: play the next queued move, or drop the whole queue if it is illegal now.
+function runPremove() {
+  if (!S.premoves.length) return;
+  const { from, to } = S.premoves[0];
+  const legal = S.chess.moves({ square: from, verbose: true }).filter((m) => m.to === to);
+  if (!legal.length) { S.premoves = []; sync(); highlight(); return; }
+  const rest = S.premoves.slice(1);
+  S.premoves = []; sync();
+  play({ from, to, promotion: legal[0].promotion ? 'q' : undefined });
+  if (S.over) return;
+  S.premoves = rest;
+  if (rest.length) { sync(); highlight(); }
+}
+
 // ---------- moves ----------
 function play(mv, spicy = false) {
+  tick();                                  // charge the mover up to this instant
+  if (S.over) return false;
+  const queue = S.premoves;
+  if (queue.length) { S.premoves = []; sync(); }   // back to the real position
   let m;
   try { m = S.chess.move(mv); } catch { return false; }
   // animate: moving piece (and rook when castling), then fix the rest (captures, promotion)
@@ -158,18 +244,20 @@ function play(mv, spicy = false) {
 
   const mover = m.color;
   S.clock[mover] += S.inc;  // Fischer increment
-  if (spicy) { S.spicyPly.add(S.chess.history().length - 1); toast('🌶 Hema went spicy'); }
-  S.sel = null;
+  if (spicy) { S.spicyPly.add(S.chess.history().length - 1); toast('Hema went spicy', true); }
+  if (S.sel && !isMine(S.sel)) S.sel = null;
   highlight(); renderMoves(); renderClocks();
   if (!S.running) { S.running = true; S.lastTick = performance.now(); }
   if (checkEnd()) return true;
-  if (S.chess.turn() !== S.you) askEngine();
+  if (!myTurn()) askEngine();
+  else { S.premoves = queue; runPremove(); }
   return true;
 }
 
 function tryUserMove(from, to) {
   const legal = S.chess.moves({ square: from, verbose: true }).filter((m) => m.to === to);
   if (!legal.length) return false;
+  S.sel = null;
   if (legal.some((m) => m.promotion)) { askPromotion(from, to); return true; }
   return play({ from, to });
 }
@@ -183,29 +271,41 @@ function askPromotion(from, to) {
     const b = e.target.closest('button');
     box.hidden = true;
     if (b) play({ from, to, promotion: b.dataset.p });
-    else { S.pieces.forEach((el, sq) => place(el, sq)); }
+    else { S.pieces.forEach((el, sq) => place(el, sq)); highlight(); }
   };
 }
 
-// pointer input: drag or click-click
-let drag = null;
+// pointer input: drag or click-click. On Hema's turn the same input queues premoves.
+const userMove = (from, to) => (myTurn() ? tryUserMove(from, to) : addPremove(from, to));
+board.addEventListener('contextmenu', (e) => e.preventDefault());
 board.addEventListener('pointerdown', (e) => {
-  if (S.over || S.chess.turn() !== S.you || !$('promo').hidden) return;
-  const sq = sqAt(e.clientX, e.clientY);
-  if (!sq) return;
-  const p = S.chess.get(sq);
-  if (S.sel && (!p || p.color !== S.you)) {          // second click on a target
-    const from = S.sel; S.sel = null;
-    if (!tryUserMove(from, sq)) highlight();
+  if (S.over || !S.playing || !$('promo').hidden) return;
+  if (e.button === 2) {                              // right click cancels premoves
+    cancelDrag();
+    clearPremoves();
     return;
   }
-  if (!p || p.color !== S.you) { S.sel = null; highlight(); return; }
+  if (e.button !== 0 || drag) return;
+  const sq = sqAt(e.clientX, e.clientY);
+  if (!sq) return;
+  if (!isMine(sq)) {
+    const from = S.sel; S.sel = null;
+    if (from && userMove(from, sq)) return;          // second click on a target
+    if (!from) clearPremoves();
+    highlight();
+    return;
+  }
   const wasSel = S.sel === sq;
   S.sel = sq; highlight();
-  const el = S.pieces.get(sq);
-  drag = { sq, el, wasSel, moved: false, x0: e.clientX, y0: e.clientY };
+  drag = { sq, el: S.pieces.get(sq), wasSel, moved: false, x0: e.clientX, y0: e.clientY };
   board.setPointerCapture(e.pointerId);
 });
+function cancelDrag() {
+  if (!drag) return;
+  drag.el.classList.remove('drag'); place(drag.el, drag.sq);
+  drag = null;
+}
+board.addEventListener('pointercancel', cancelDrag);
 board.addEventListener('pointermove', (e) => {
   if (!drag || !drag.el) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
@@ -220,7 +320,7 @@ board.addEventListener('pointerup', (e) => {
   const to = sqAt(e.clientX, e.clientY);
   if (d.moved) {
     d.el.classList.remove('drag');
-    if (!to || to === d.sq || !tryUserMove(d.sq, to)) place(d.el, d.sq);
+    if (!to || to === d.sq || !userMove(d.sq, to)) place(d.el, d.sq);
   } else if (d.wasSel) { S.sel = null; highlight(); }
 });
 
@@ -241,7 +341,7 @@ function renderClocks() {
     el.classList.toggle('low', S.clock[c] < 10000 && !S.over);
   }
 }
-setInterval(() => {
+function tick() {
   if (!S.running || S.over) return;
   const now = performance.now();
   const t = S.chess.turn();
@@ -256,16 +356,18 @@ setInterval(() => {
     finish(noMate ? 'draw' : winner, 'on time');
   }
   renderClocks();
-}, 100);
+}
+setInterval(tick, 100);
 
 // ---------- move list ----------
+const CHILI = '<svg role="img" aria-label="spicy"><use href="#i-chili"/></svg>';
 function renderMoves() {
   const h = S.chess.history();
   const ol = $('moves');
   ol.innerHTML = '';
   for (let i = 0; i < h.length; i += 2) {
     const cell = (j) => j < h.length
-      ? `<span class="${j === h.length - 1 ? 'cur' : ''} ${S.spicyPly.has(j) ? 'spicy' : ''}">${h[j]}</span>` : '<span></span>';
+      ? `<span class="${j === h.length - 1 ? 'cur' : ''}">${h[j]}${S.spicyPly.has(j) ? CHILI : ''}</span>` : '<span></span>';
     ol.insertAdjacentHTML('beforeend', `<li><span>${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</li>`);
   }
   ol.scrollTop = ol.scrollHeight;
@@ -288,13 +390,16 @@ function renderScore() {
   const s = getScore(), n = s.w + s.d + s.l;
   $('score-you').textContent = s.w + s.d / 2;
   $('score-hema').textContent = s.l + s.d / 2;
-  $('score-sub').textContent = n ? `${n} game${n > 1 ? 's' : ''} · ${s.w} won · ${s.d} drawn · ${s.l} lost` : 'no games yet';
+  $('score-sub').textContent = n ? `${s.w} won, ${s.d} drawn, ${s.l} lost` : 'no games yet';
 }
 
 let lastResult = null;
-function finish(winner, reason) {
+function finish(winner, reason, show = true) {
   if (S.over) return;
   S.over = true; S.running = false;
+  $('promo').hidden = true;
+  clearPremoves();
+  $('btn-resign').disabled = true;
   $('thinking').classList.remove('on');
   if (S.chess.turn() !== S.you) startEngine();  // abort a search in progress
   const s = getScore();
@@ -305,13 +410,14 @@ function finish(winner, reason) {
   const pgnResult = winner === 'draw' ? '1/2-1/2' : winner === 'w' ? '1-0' : '0-1';
   lastResult = { res, reason, pgnResult };
 
-  $('over-emoji').textContent = { w: '🏆', d: '🤝', l: '🌶' }[res];
   $('over-title').textContent = { w: 'You beat Hema!', d: 'Draw', l: 'Hema wins' }[res];
   $('over-reason').textContent = reason;
   $('over-you').textContent = s.w + s.d / 2;
   $('over-hema').textContent = s.l + s.d / 2;
   $('over-fame').hidden = res !== 'w';
-  setTimeout(() => $('over').showModal(), 500);
+  $('copied').textContent = '';
+  const game = S.gameId;
+  if (show) setTimeout(() => { if (game === S.gameId) $('over').showModal(); }, 500);
 }
 
 function pgn() {
@@ -325,7 +431,7 @@ function pgn() {
 }
 
 async function copy(text, msg) {
-  try { await navigator.clipboard.writeText(text); toast(msg); } catch { prompt('Copy this:', text); }
+  try { await navigator.clipboard.writeText(text); $('copied').textContent = msg; } catch { prompt('Copy this:', text); }
 }
 
 $('btn-pgn').onclick = () => copy(pgn(), 'PGN copied');
@@ -338,18 +444,27 @@ $('btn-card').onclick = () => {
   };
   copy('HEMA HALL OF FAME CLAIM\n' + JSON.stringify(entry), 'Victory card copied, send it over!');
 };
+$('btn-close').onclick = () => $('over').close();
 $('btn-rematch').onclick = () => { $('over').close(); newGame(); };
 $('btn-settings').onclick = () => { $('over').close(); openSetup(); };
-$('btn-resign').onclick = () => {
-  if (S.over || !S.chess.history().length) return;
-  if (confirm('Resign this game?')) finish(S.you === 'w' ? 'b' : 'w', 'by resignation');
-};
-$('btn-new').onclick = () => {
-  if (!S.over && S.chess.history().length > 1 && !confirm('Leave this game? It counts as a loss.')) return;
-  if (!S.over && S.chess.history().length > 1) finish(S.you === 'w' ? 'b' : 'w', 'game abandoned');
-  $('over').close();
+// Two-click confirm: the first click asks, the second (within 3 s) does it.
+function confirmClick(id, question, needed, action) {
+  const b = $(id), label = b.querySelector('span'), text = label.textContent;
+  let timer = 0;
+  const reset = () => { clearTimeout(timer); timer = 0; label.textContent = text; b.classList.remove('ask'); };
+  b.onclick = () => {
+    if (timer || !needed()) { reset(); action(); return; }
+    label.textContent = question; b.classList.add('ask');
+    timer = setTimeout(reset, 3000);
+  };
+}
+confirmClick('btn-resign', 'Sure?', () => S.chess.history().length > 0, () => {
+  if (!S.over && S.chess.history().length) finish(S.you === 'w' ? 'b' : 'w', 'by resignation');
+});
+confirmClick('btn-new', 'Forfeit?', () => !S.over && S.chess.history().length > 1, () => {
+  if (!S.over && S.chess.history().length > 1) finish(S.you === 'w' ? 'b' : 'w', 'game abandoned', false);
   openSetup();
-};
+});
 $('btn-flip').onclick = () => { S.flipped = !S.flipped; drawSquares(); };
 
 // ---------- setup ----------
@@ -373,10 +488,14 @@ $('seg-strength').addEventListener('click', () => {
     : v === 'hard' ? 'Hema plays about 300 points above you.' : 'No limit: Hema at about 2850. Legends only.';
 });
 
+function heat(id, spice) {   // ten segments, yellow to red
+  $(id).innerHTML = Array.from({ length: 10 }, (_, i) =>
+    `<i class="${i < Math.round(spice / 10) ? 'on' : ''}" style="--h:${Math.round(46 - i * 4.6)}"></i>`).join('');
+}
 function updateSpice() {
   const sp = spiceFor(+$('in-elo').value || 1200);
   $('spice-val').textContent = sp;
-  $('spice-bar').style.width = ((sp - 25) / 75 * 100) + '%';
+  heat('heat-setup', sp);
   $('spice-hint').textContent = sp >= 80 ? 'Hema will gamble a lot to make it fun.'
     : sp >= 50 ? 'Hema plays sharp, with the odd sacrifice.'
     : 'Hema plays close to full strength. Good luck.';
@@ -388,10 +507,12 @@ function openSetup() {
   if (saved.name) $('in-name').value = saved.name;
   if (saved.elo) $('in-elo').value = saved.elo;
   updateSpice();
-  $('setup').showModal();
+  S.playing = false; S.running = false; S.over = true; S.gameId++;
+  $('thinking').classList.remove('on');
+  $('game').classList.add('setting');
 }
-$('setup').addEventListener('close', () => {
-  if ($('setup').returnValue !== 'start') return;
+$('setup').addEventListener('submit', (e) => {
+  e.preventDefault();
   S.name = $('in-name').value.trim() || 'You';
   S.elo = Math.max(200, Math.min(3200, +$('in-elo').value || 1200));
   S.spice = spiceFor(S.elo);
@@ -403,21 +524,23 @@ $('setup').addEventListener('close', () => {
   localStorage.setItem('hema.player', JSON.stringify({ name: S.name, elo: S.elo }));
   newGame();
 });
-$('setup').addEventListener('cancel', (e) => { if (!S.name) e.preventDefault(); });
 
 function newGame() {
   S.gameId++;
   S.chess = new Chess();
-  S.over = false; S.running = false; S.sel = null; S.spicyPly.clear();
+  S.over = false; S.playing = true; S.running = false; S.sel = null; S.premoves = []; drag = null; S.spicyPly.clear();
+  $('game').classList.remove('setting');
+  $('btn-resign').disabled = false;
   S.clock = { w: S.base, b: S.base };
   S.flipped = S.you === 'b';
   S.pieces.forEach((el) => el.remove()); S.pieces.clear();
   lastResult = null;
   $('name-bottom').textContent = S.name;
   $('sub-bottom').textContent = `rating ${S.elo}`;
-  $('avatar-you').textContent = (S.name[0] || 'Y').toUpperCase();
-  $('sub-top').textContent = `${hemaLabel()} · spice ${S.spice}`;
-  $('spice-pill').textContent = `🌶 spice ${S.spice}`;
+  $('avatar-bottom').src = `pieces/${S.you}K.svg`;
+  $('avatar-top').src = `pieces/${S.you === 'w' ? 'b' : 'w'}N.svg`;
+  $('sub-top').textContent = S.strength ? `rating ${S.strength}` : 'full power';
+  heat('heat-live', S.spice); $('spice-live').textContent = S.spice;
   startEngine();
   send('ucinewgame');
   sync(); drawSquares(); renderMoves(); renderClocks(); renderScore();
@@ -437,12 +560,27 @@ function sound(capture) {
   } catch { /* no audio */ }
 }
 let toastTimer;
-function toast(msg) {
+function toast(msg, spicy = false) {
   const t = $('toast');
-  t.textContent = msg; t.hidden = false;
+  t.innerHTML = (spicy ? CHILI : '') + esc(msg); t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (t.hidden = true), 2200);
 }
+
+// ---------- theme ----------
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#111315' : '#f5f6f7';
+}
+setTheme(document.documentElement.dataset.theme);
+$('btn-theme').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('hema.theme', t);
+  setTheme(t);
+};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+  if (!localStorage.getItem('hema.theme')) setTheme(e.matches ? 'dark' : 'light');
+});
 
 // ---------- tabs ----------
 function showTab() {
@@ -467,17 +605,18 @@ async function loadFame() {
     const [cls, label] = tier(e);
     return `<div class="fame"><span class="rank">${i + 1}</span>
       <div><b>${esc(e.name)}</b><small>rating ${esc(e.rating)} · ${esc(e.color)} · ${esc(e.tc)} · ${esc(e.date)} · won ${esc(e.reason)}</small></div>
-      <span class="badge ${cls}">${label} · Hema ${hemaOf(e) >= 9999 ? 'full power' : esc(e.hema)}</span></div>`;
-  }).join('') : '<div class="empty"><div class="big">🏆</div><p><b>Nobody has beaten Hema yet.</b><br>Be the first name on this wall.</p></div>';
+      <div class="right"><span class="badge ${cls}">${label}</span><small>Hema ${hemaOf(e) >= 9999 ? 'at full power' : esc(e.hema)}</small></div></div>`;
+  }).join('') : '<div class="empty"><p><b>Nobody has beaten Hema yet.</b><br>Be the first name on this wall.</p></div>';
 }
 
 async function loadResults() {
   if ($('sf-results').childElementCount) return;
   const d = await (await fetch('data/results.json')).json();
-  $('sf-results').innerHTML = d.stockfish.map((r) => {
+  const newest = d.stockfish.reduce((v, r) => Math.max(v, +r.version), 0);   // older versions' matches would mislead
+  $('sf-results').innerHTML = d.stockfish.filter((r) => +r.version === newest).map((r) => {
     const pct = Math.round(r.points / r.games * 100);
     return `<div class="sf"><div class="opp">vs ${esc(r.opponent)}</div><div class="pct">${pct}%</div>
-      <div class="bar"><i style="width:${pct}%"></i></div><small>${r.points} / ${r.games} games · ${esc(r.tc)} · v${esc(r.version)}</small></div>`;
+      <div class="bar"><i style="width:${pct}%"></i></div><small>${r.points} / ${r.games} points · v${esc(r.version)}</small></div>`;
   }).join('');
   const max = Math.max(...d.steps.map((s) => Math.abs(s.elo)));
   $('steps').innerHTML = d.steps.map((s) =>

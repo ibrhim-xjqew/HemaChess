@@ -411,3 +411,21 @@ Challenger (below 2000).
 stack is only 64 KB, and a deep search overflowed it ("memory access out of bounds"). Replaying her
 game in a test worker reproduced it at move 10. The fix is an 8 MB stack, and the page now restarts the
 engine automatically if it ever crashes. She is the first name in the Hall of Fame.
+## Step 10: website redesign, dark mode, premoves
+
+| Setup, dark | Premoves queued while Hema thinks |
+|---|---|
+| ![Setup in dark mode](img/web2_setup_dark.jpg) | ![Queued premoves](img/web2_premoves.jpg) |
+
+| Light mode | On a phone |
+|---|---|
+| ![Light mode](img/web2_light.jpg) | ![Mobile](img/web2_mobile.jpg) |
+
+- **Premoves:** on Hema's turn you can move as many pieces as you like (drag or click). They show in red and
+  are played one by one after each of Hema's moves, at no clock cost. If one turns out illegal, the whole queue
+  is dropped. Right-click or tap an empty square to cancel. Premoved promotions always make a queen.
+- **Dark mode:** follows the system setting; the button in the top corner overrides it and is remembered.
+- **Redesign:** setup now sits beside the board instead of in a pop-up, one side panel instead of three cards,
+  a ten-step spice gauge, and a two-click confirm instead of browser pop-ups for resigning.
+- The clock now charges exactly up to the moment a move is made (it was rounded to 0.1 s ticks).
+- The Results page only shows matches of the newest tested version.

@@ -5,56 +5,103 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hema · a spicy chess engine</title>
 <meta name="description" content="Play chess against Hema, a home-made engine that loves sacrifices.">
+<meta name="theme-color" content="#f5f6f7">
+<script>
+  // Set the theme before the first paint: saved choice, else the system setting.
+  (() => {
+    let t; try { t = localStorage.getItem('hema.theme'); } catch { }
+    document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  })();
+</script>
 <link rel="icon" href="pieces/bN.svg">
-<link rel="stylesheet" href="style.css?v=0.9">
+<link rel="stylesheet" href="style.css?v=1.0">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chili" viewBox="0 0 24 24"><path fill="currentColor" d="M15.2 7.2c3.2-.6 5.6 1.2 5.3 4.4C20 17.4 13 21.6 3.2 21.3c-.9 0-1-1.1-.2-1.4 5-1.5 7.6-4.3 8.7-8.6.6-2.3 1.7-3.8 3.5-4.1z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16.8 6.2c-.1-1.7.5-2.9 1.9-3.7"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 21V4h13l-3 4.5 3 4.5H5"/></symbol>
+</svg>
+
 <header class="top">
-  <a class="brand" href="#play" data-tab="play">
-    <span class="logo">H</span><span class="brand-name">hema</span><span class="chili" aria-hidden="true">🌶</span>
-  </a>
+  <a class="brand" href="#play" aria-label="Hema, play"><svg class="mark"><use href="#i-chili"/></svg>hema</a>
   <nav>
     <a href="#play" data-tab="play">Play</a>
     <a href="#fame" data-tab="fame">Hall of Fame</a>
     <a href="#results" data-tab="results">Results</a>
   </nav>
+  <button class="icon-btn" id="btn-theme" aria-label="Switch between light and dark mode" title="Light / dark mode">
+    <svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg>
+  </button>
 </header>
 
 <main>
   <!-- PLAY -->
   <section id="tab-play" class="tab">
-    <div class="game">
+    <div class="game setting" id="game">
       <div class="board-col">
-        <div class="player-bar" id="bar-top">
-          <div class="who"><span class="avatar hema">H</span><div><b id="name-top">Hema</b><small id="sub-top">engine</small></div></div>
+        <div class="player-bar">
+          <div class="who"><span class="avatar"><img id="avatar-top" src="pieces/bN.svg" alt=""></span><div><b>Hema</b><small id="sub-top">ready when you are</small></div></div>
           <div class="thinking" id="thinking"><i></i><i></i><i></i></div>
-          <div class="clock" id="clock-top">5:00</div>
+          <div class="clock" id="clock-top">3:00</div>
         </div>
         <div class="board-wrap">
           <div class="board" id="board"></div>
           <div class="promo" id="promo" hidden></div>
-          <div class="toast" id="toast" hidden></div>
         </div>
-        <div class="player-bar" id="bar-bottom">
-          <div class="who"><span class="avatar you" id="avatar-you">Y</span><div><b id="name-bottom">You</b><small id="sub-bottom">rating</small></div></div>
-          <div class="clock" id="clock-bottom">5:00</div>
+        <div class="player-bar">
+          <div class="who"><span class="avatar"><img id="avatar-bottom" src="pieces/wK.svg" alt=""></span><div><b id="name-bottom">You</b><small id="sub-bottom">white or black?</small></div></div>
+          <div class="clock" id="clock-bottom">3:00</div>
         </div>
       </div>
 
       <aside class="side">
-        <div class="card score-card">
-          <div class="label">Your score vs Hema</div>
-          <div class="score"><span id="score-you">0</span><em>–</em><span id="score-hema">0</span></div>
-          <div class="score-sub" id="score-sub">no games yet</div>
-        </div>
-        <div class="card moves-card">
-          <div class="label row"><span>Moves</span><span class="spice-pill" id="spice-pill">spice</span></div>
+        <!-- before a game -->
+        <form class="panel setup" id="setup">
+          <h1>Play Hema</h1>
+          <div class="two">
+            <label>Your name<input id="in-name" maxlength="24" placeholder="Sara" autocomplete="nickname" required></label>
+            <label>Your rating<input id="in-elo" type="number" inputmode="numeric" min="200" max="3200" value="1200" required></label>
+          </div>
+          <div class="field">
+            <div class="heat-row"><span>Spice</span><div class="heat" id="heat-setup"></div><b id="spice-val">81</b></div>
+            <p class="hint" id="spice-hint"></p>
+          </div>
+          <div class="field"><span>Hema's strength</span>
+            <div class="seg" id="seg-strength">
+              <button type="button" data-v="fair" class="on">Fair</button><button type="button" data-v="hard">Tougher</button><button type="button" data-v="full">Full power</button>
+            </div>
+            <p class="hint" id="strength-hint">Hema plays at about your level.</p>
+          </div>
+          <div class="field"><span>Your color</span>
+            <div class="seg" id="seg-color">
+              <button type="button" data-v="w">White</button><button type="button" data-v="r" class="on">Random</button><button type="button" data-v="b">Black</button>
+            </div>
+          </div>
+          <div class="field"><span>Time</span>
+            <div class="seg" id="seg-tc">
+              <button type="button" data-v="60+0">1+0</button><button type="button" data-v="180+2" class="on">3+2</button><button type="button" data-v="300+0">5+0</button><button type="button" data-v="600+0">10+0</button><button type="button" data-v="900+10">15+10</button>
+            </div>
+          </div>
+          <button class="btn primary big" id="btn-start">Start game</button>
+        </form>
+
+        <!-- during a game -->
+        <div class="panel live" id="live">
+          <div class="score-block">
+            <div class="score"><span id="score-you">0</span><em>:</em><span id="score-hema">0</span></div>
+            <div class="score-sub"><b>You vs Hema</b><span id="score-sub">no games yet</span></div>
+          </div>
+          <div class="heat-row"><span>Spice</span><div class="heat" id="heat-live"></div><b id="spice-live">81</b></div>
           <ol class="moves" id="moves"></ol>
-        </div>
-        <div class="actions">
-          <button class="btn ghost" id="btn-flip" title="Flip board">⇅ Flip</button>
-          <button class="btn ghost" id="btn-resign">⚑ Resign</button>
-          <button class="btn" id="btn-new">New game</button>
+          <p class="hint">You can premove while Hema thinks. Right-click or tap an empty square to cancel.</p>
+          <div class="actions">
+            <button class="icon-btn" id="btn-flip" title="Flip board" aria-label="Flip board"><svg><use href="#i-flip"/></svg></button>
+            <button class="btn" id="btn-resign"><svg><use href="#i-flag"/></svg><span>Resign</span></button>
+            <button class="btn" id="btn-new"><span>New game</span></button>
+          </div>
         </div>
       </aside>
     </div>
@@ -65,12 +112,12 @@
     <div class="page">
       <h1>Hall of Fame</h1>
       <p class="lead">Everyone who has beaten Hema in a real game, ranked by how strong Hema was playing.</p>
-      <div class="tiers">
-        <div class="tier"><span class="badge legend">Legend</span> beat Hema at full power</div>
-        <div class="tier"><span class="badge master">Master</span> Hema set to 2000+</div>
-        <div class="tier"><span class="badge challenger">Challenger</span> Hema below 2000</div>
-      </div>
-      <div id="fame-list" class="fame-list"></div>
+      <div id="fame-list" class="rows"></div>
+      <dl class="tiers">
+        <div><dt class="badge legend">Legend</dt><dd>beat Hema at full power</dd></div>
+        <div><dt class="badge master">Master</dt><dd>Hema set to 2000+</dd></div>
+        <div><dt class="badge challenger">Challenger</dt><dd>Hema below 2000</dd></div>
+      </dl>
     </div>
   </section>
 
@@ -78,65 +125,37 @@
   <section id="tab-results" class="tab" hidden>
     <div class="page">
       <h1>How strong is Hema?</h1>
-      <p class="lead">Hema was built from scratch in C++, step by step. Each step had to win test matches before it was kept. Below: its matches against Stockfish set to a fixed rating (60 seconds + 0.6 s per move).</p>
+      <p class="lead">Built from scratch in C++. Every change had to win test matches before it was kept. These are its matches against Stockfish set to a fixed rating, at 60 seconds + 0.6 s per move.</p>
       <div id="sf-results" class="sf-grid"></div>
       <h2>Elo gained per step</h2>
       <div id="steps" class="steps"></div>
-      <p class="note">Ratings are on the engine (CCRL-like) scale, not chess.com. Small samples: ±100 Elo.</p>
+      <p class="hint">Ratings are on the engine (CCRL-like) scale, not chess.com. Small samples: ±100 Elo.</p>
     </div>
   </section>
 </main>
 
-<!-- New game dialog -->
-<dialog id="setup">
-  <form method="dialog" class="setup">
-    <h2>Play Hema</h2>
-    <label>Your name<input id="in-name" maxlength="24" placeholder="e.g. Sara" required></label>
-    <label>Your rating <small>(chess.com or lichess, roughly)</small>
-      <input id="in-elo" type="number" min="200" max="3200" step="50" value="1200" required>
-    </label>
-    <div class="spice-meter"><span>Spice</span><div class="meter"><i id="spice-bar"></i></div><b id="spice-val">81</b></div>
-    <p class="hint" id="spice-hint">Hema will gamble a lot to make it fun.</p>
-    <div class="field"><span>Hema's strength</span>
-      <div class="seg" id="seg-strength">
-        <button type="button" data-v="fair" class="on">Fair</button><button type="button" data-v="hard">Tougher</button><button type="button" data-v="full">Full power</button>
-      </div>
-    </div>
-    <p class="hint" id="strength-hint">Hema plays at about your level.</p>
-    <div class="field"><span>Your color</span>
-      <div class="seg" id="seg-color">
-        <button type="button" data-v="w">White</button><button type="button" data-v="r" class="on">Random</button><button type="button" data-v="b">Black</button>
-      </div>
-    </div>
-    <div class="field"><span>Time</span>
-      <div class="seg" id="seg-tc">
-        <button type="button" data-v="60+0">1+0</button><button type="button" data-v="180+2" class="on">3+2</button><button type="button" data-v="300+0">5+0</button><button type="button" data-v="600+0">10+0</button><button type="button" data-v="900+10">15+10</button>
-      </div>
-    </div>
-    <button class="btn big" id="btn-start" value="start">Start game</button>
-  </form>
-</dialog>
-
 <!-- Game over dialog -->
 <dialog id="over">
   <div class="over">
-    <div class="over-emoji" id="over-emoji">🏆</div>
-    <h2 id="over-title">You won!</h2>
+    <h2 id="over-title">You beat Hema!</h2>
     <p id="over-reason">by checkmate</p>
-    <div class="score small"><span id="over-you">0</span><em>–</em><span id="over-hema">0</span></div>
+    <div class="score"><span id="over-you">0</span><em>:</em><span id="over-hema">0</span></div>
     <div id="over-fame" class="over-fame" hidden>
-      <p>You beat Hema. Send your victory card to Hema's creator to enter the Hall of Fame.</p>
-      <button class="btn" id="btn-card">Copy victory card</button>
+      <p>You've earned a place in the Hall of Fame. Send your victory card to Hema's creator to claim it.</p>
+      <button class="btn primary" id="btn-card">Copy victory card</button>
     </div>
+    <button class="btn primary big" id="btn-rematch">Rematch</button>
     <div class="over-actions">
-      <button class="btn ghost" id="btn-pgn">Copy PGN</button>
-      <button class="btn ghost" id="btn-settings">Change settings</button>
-      <button class="btn" id="btn-rematch">Rematch</button>
+      <button class="btn" id="btn-settings">Settings</button>
+      <button class="btn" id="btn-pgn">Copy PGN</button>
+      <button class="btn" id="btn-close">View board</button>
     </div>
+    <p class="copied" id="copied" role="status"></p>
   </div>
 </dialog>
 
-<footer>Hema is a home-made chess engine · pieces by Colin M.L. Burnett (CC BY-SA 3.0) · rules by chess.js</footer>
-<script type="module" src="app.js?v=0.9"></script>
+<div class="toast" id="toast" role="status" hidden></div>
+<footer>Pieces by Colin M.L. Burnett (CC BY-SA 3.0) · rules by chess.js</footer>
+<script type="module" src="app.js?v=1.0"></script>
 </body>
 </html>
