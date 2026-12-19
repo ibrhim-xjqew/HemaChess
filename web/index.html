@@ -14,7 +14,7 @@
   })();
 </script>
 <link rel="icon" href="pieces/bN.svg">
-<link rel="stylesheet" href="style.css?v=1.4">
+<link rel="stylesheet" href="style.css?v=1.5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -67,7 +67,7 @@
           <h1>Play Hema</h1>
           <div class="two">
             <label>Your name<input id="in-name" maxlength="24" placeholder="Sara" autocomplete="nickname" required></label>
-            <label>Your rating<input id="in-elo" type="number" inputmode="numeric" min="200" max="3200" value="1200" required></label>
+            <label>Chess.com rating<input id="in-elo" type="number" inputmode="numeric" min="200" max="3200" value="1200" required></label>
           </div>
           <div class="field">
             <div class="heat-row"><span>Spice</span><div class="heat" id="heat-setup"></div><b id="spice-val">81</b></div>
@@ -77,7 +77,7 @@
             <div class="seg" id="seg-strength">
               <button type="button" data-v="fair" class="on">Fair</button><button type="button" data-v="hard">Tougher</button><button type="button" data-v="full">Full power</button>
             </div>
-            <p class="hint" id="strength-hint">Hema plays at about your level.</p>
+            <p class="hint" id="strength-hint">Hema plays like a chess.com player of your rating.</p>
           </div>
           <div class="field"><span>Your color</span>
             <div class="seg" id="seg-color">
@@ -134,7 +134,7 @@
       <div id="fame-list" class="rows"></div>
       <dl class="tiers">
         <div><dt class="badge legend">Legend</dt><dd>beat Hema at full power</dd></div>
-        <div><dt class="badge master">Master</dt><dd>Hema set to 2000+</dd></div>
+        <div><dt class="badge master">Master</dt><dd>Hema at 2000+ on the chess.com scale</dd></div>
         <div><dt class="badge challenger">Challenger</dt><dd>Hema below 2000</dd></div>
       </dl>
     </div>
@@ -180,6 +180,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <footer>Pieces by Colin M.L. Burnett (CC BY-SA 3.0) · rules by chess.js</footer>
-<script type="module" src="app.js?v=1.4"></script>
+<script type="module" src="app.js?v=1.5"></script>
 </body>
 </html>

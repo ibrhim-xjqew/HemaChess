@@ -29,7 +29,8 @@ extern int g_move_overhead;  // ms
 // Strength limit (UCI_LimitStrength / UCI_Elo): shallower search, and the move is drawn at random
 // from the root moves, weighted by score, so weaker settings make human-like mistakes.
 extern bool g_limit_strength;
-extern int g_strength_elo;   // 600..3000 on the Stockfish UCI_Elo scale (calibrated)
+extern int g_strength_elo;   // 600..3000 on the Stockfish UCI_Elo scale (calibrated at 1400-2600; far too weak below 1000)
+extern int g_human_elo;      // 200..3000 chess.com blitz rating, used instead of g_strength_elo; 0 = off
 
 // Clears the transposition table and move-ordering history (new game).
 void clear_search_state();

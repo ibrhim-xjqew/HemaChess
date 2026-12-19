@@ -20,13 +20,36 @@ std::atomic<bool> g_stop{false};
 int g_move_overhead = 30;
 bool g_limit_strength = false;
 int g_strength_elo = 1500;
+int g_human_elo = 0;
 
 namespace {
 
 // Strength limit tuning (see calibration in docs/JOURNAL.md, step 9).
-int strength_depth() { return std::clamp(1 + (g_strength_elo - 600) / 200, 1, 14); }
+// HumanElo: chess.com blitz rating -> {search depth, temperature}, interpolated. Chosen so that Hema
+// loses as many centipawns per move as real players of that rating (tools/human_level.py, step 12).
+struct HumanLevel { int rating; double depth, temperature; };
+constexpr HumanLevel HUMAN_LEVELS[] = {
+    {200, 1, 250},  {400, 1, 140},  {450, 2, 160},  {550, 2, 120},    {800, 2, 73},  {850, 3, 82}, {950, 3, 67},
+    {1150, 4, 58},  {1350, 5, 50},  {1650, 6, 43},  {1800, 6, 38},    {1850, 7, 44}, {2200, 7, 33}, {2300, 8, 26},
+    {2650, 9, 16},  {2850, 10, 8},  {3000, 11, 0},
+};
+HumanLevel human_level() {
+    const auto* hi = std::begin(HUMAN_LEVELS) + 1;
+    while (hi != std::end(HUMAN_LEVELS) - 1 && hi->rating < g_human_elo) ++hi;
+    const auto* lo = hi - 1;
+    const double f = std::clamp(double(g_human_elo - lo->rating) / (hi->rating - lo->rating), 0.0, 1.0);
+    return {g_human_elo, lo->depth + f * (hi->depth - lo->depth), lo->temperature + f * (hi->temperature - lo->temperature)};
+}
+
+int strength_depth() {
+    if (g_human_elo) return int(human_level().depth + 1e-9);
+    return std::clamp(1 + (g_strength_elo - 600) / 200, 1, 14);
+}
 // Softmax temperature in cp: how far below the best move a move can be and still get picked.
-int strength_temperature() { return std::max(0, (2600 - g_strength_elo) / 24); }
+int strength_temperature() {
+    if (g_human_elo) return int(human_level().temperature);
+    return std::max(0, (2600 - g_strength_elo) / 24);
+}
 
 constexpr int INF = 32000;
 constexpr int MATE_BOUND = MATE - MAX_PLY;

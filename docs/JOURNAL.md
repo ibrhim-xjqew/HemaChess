@@ -478,3 +478,38 @@ Confetti for beating Hema (triggered by hand for this picture):
 The engine ratings come from the Stockfish matches (give or take 100). The chess.com number is a chain of rough
 conversions: Stockfish's fixed ratings are tied to the CCRL list, a forum formula gives FIDE = 0.7 x CCRL + 840,
 and chess.com blitz runs about 300 above FIDE. There is no official conversion, so it could easily be 200 off.
+
+## Step 12: "Fair" now means your chess.com rating (v0.9.1)
+
+![Hema's mistakes vs chess.com players](img/human_levels.svg)
+
+**Problem:** the strength setting used the engine rating scale. Measuring it against real players showed the old
+levels were about right at 1000-1400, up to 550 points too strong from 1600 up, and far too weak below 800 (the
+600 level lost 60-0 to the 1000 level, because the search depth dropped from 3 moves to 1).
+
+**Yardstick:** [336 million chess.com blitz moves](https://www.chess.com/blog/Jordi641/hunting-for-context-in-336-million-blitz-moves),
+which give the average centipawn loss for every 100 rating points. `tools/human_level.py` measures Hema the same way:
+48-60 games against itself per level, every move scored by Stockfish.
+
+**Change:** a new engine option `HumanElo` (200-3000, chess.com blitz) with its own table of depth and randomness,
+used by the website. `UCI_Elo` and full strength are unchanged (same bench signature).
+
+| Hema level | Centipawn loss | Plays like (by loss) | By blunder rate |
+|---|---|---|---|
+| 400 | 113.8 | 498 | 524 |
+| 600 | 98.1 | 671 | 608 |
+| 800 | 84.3 | 872 | 763 |
+| 1000 | 73.3 | 1083 | 816 |
+| 1200 | 69.0 | 1199 | 966 |
+| 1500 | 58.7 | 1586 | 1273 |
+| 1800 | 58.0 | 1624 | 1276 |
+| 2000 | 51.7 | 1925 | 1525 |
+| 2200 | 47.5 | 2088 | 1693 |
+| 2400 | 37.7 | 2463 | 2329 |
+| 2700 | 34.4 | 2631 | 2393 |
+
+The levels were fitted on centipawn loss. By blunder rate Hema looks weaker in the middle of the range. In a
+round robin (20 games per pair) every level beat the one below it.
+
+**Limits:** this compares mistakes, not results. Nobody has checked the levels with enough games against real people,
+and Hema punishes blunders more reliably than a human, so it may feel stronger than its number.

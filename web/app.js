@@ -3,7 +3,7 @@ import { VALUE, isSacrifice, analyse, accuracy, confetti, chiliBurst } from './r
 
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
-const ENGINE_VERSION = '0.9';  // bump to make browsers fetch a new engine build
+const ENGINE_VERSION = '0.9.1';  // bump to make browsers fetch a new engine build
 
 // ---------- state ----------
 const S = {
@@ -36,7 +36,7 @@ function startEngine() {
   send('uci');
   send(`setoption name OpponentElo value ${S.elo}`);
   send(`setoption name UCI_LimitStrength value ${S.strength ? 'true' : 'false'}`);
-  if (S.strength) send(`setoption name UCI_Elo value ${S.strength}`);
+  if (S.strength) send(`setoption name HumanElo value ${S.strength}`);
 }
 const send = (cmd) => worker.postMessage(cmd);
 
@@ -649,14 +649,14 @@ function seg(id) {
   return () => el.querySelector('.on').dataset.v;
 }
 const getColor = seg('seg-color'), getTc = seg('seg-tc'), getStrength = seg('seg-strength');
-// Hema's UCI_Elo for each choice (0 = no limit). Calibrated on the Stockfish UCI_Elo scale.
+// Hema's level for each choice (0 = no limit), as a chess.com blitz rating (engine option HumanElo).
 const strengthFor = (elo, choice) => choice === 'full' ? 0
-  : Math.max(600, Math.min(2900, Math.round(choice === 'hard' ? elo + 300 : elo)));
+  : Math.max(200, Math.min(3000, Math.round(choice === 'hard' ? elo + 300 : elo)));
 const hemaLabel = () => S.strength ? String(S.strength) : 'full power';
 $('seg-strength').addEventListener('click', () => {
   const v = getStrength();
-  $('strength-hint').textContent = v === 'fair' ? 'Hema plays at about your level.'
-    : v === 'hard' ? 'Hema plays about 300 points above you.' : 'No limit: Hema at about 2850. Legends only.';
+  $('strength-hint').textContent = v === 'fair' ? 'Hema plays like a chess.com player of your rating.'
+    : v === 'hard' ? 'Hema plays about 300 points above you.' : 'No limit: roughly 3150 on chess.com. Legends only.';
 });
 
 function heat(id, spice) {   // ten segments, yellow to red
