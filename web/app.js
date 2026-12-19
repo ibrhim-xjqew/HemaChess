@@ -1,4 +1,5 @@
 import { Chess } from './vendor/chess.js';
+import { VALUE, isSacrifice, analyse, accuracy, confetti, chiliBurst } from './review.js?v=1.3';
 
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
@@ -72,6 +73,7 @@ function askEngine() {
 // ---------- board ----------
 const board = $('board');
 let drag = null;
+let R = null;          // review state after a game: { moves, ply, at, notes, white, stop }
 function xy(sq) {
   const f = FILES.indexOf(sq[0]), r = +sq[1] - 1;
   return S.flipped ? [7 - f, r] : [f, 7 - r];
@@ -103,10 +105,13 @@ function drawSquares() {
   highlight();
 }
 
-// The position shown on the board: the real one with the queued premoves applied.
+// The position being looked at: an earlier one while reviewing, else the live game.
+const pos = () => (R ? R.at : S.chess);
+
+// The position shown on the board: the one above with the queued premoves applied.
 function shown() {
   const v = new Map();
-  for (const row of S.chess.board()) for (const p of row) if (p) v.set(p.square, p.color + p.type.toUpperCase());
+  for (const row of pos().board()) for (const p of row) if (p) v.set(p.square, p.color + p.type.toUpperCase());
   for (const { from, to } of S.premoves) {
     const code = v.get(from);
     if (!code) continue;
@@ -121,12 +126,13 @@ function shown() {
 }
 
 // Make the piece elements match shown(), reusing elements so nothing flickers.
-function sync() {
+function sync(animate = false) {
   const want = shown(), spare = [];
   for (const [sq, el] of S.pieces) if (want.get(sq) !== el.dataset.p) { spare.push(el); S.pieces.delete(sq); }
   for (const [sq, code] of want) if (!S.pieces.has(sq)) {
     const i = spare.findIndex((e) => e.dataset.p === code);
     let el = i >= 0 ? spare.splice(i, 1)[0] : null;
+    const glide = animate && el;
     if (!el) {
       el = document.createElement('div');
       el.className = 'pc'; el.dataset.p = code;
@@ -134,9 +140,9 @@ function sync() {
       board.appendChild(el);
     }
     el.classList.remove('drag');
-    el.style.transition = 'none';
+    if (!glide) el.style.transition = 'none';
     place(el, sq);
-    requestAnimationFrame(() => (el.style.transition = ''));
+    if (!glide) requestAnimationFrame(() => (el.style.transition = ''));
     S.pieces.set(sq, el);
   }
   spare.forEach((el) => el.remove());
@@ -145,14 +151,18 @@ function sync() {
 
 function highlight() {
   board.querySelectorAll('.sq').forEach((d) => d.classList.remove('last', 'sel', 'check', 'pre'));
-  board.querySelectorAll('.dot').forEach((d) => d.remove());
-  const hist = S.chess.history({ verbose: true });
-  const last = hist[hist.length - 1];
+  board.querySelectorAll('.dot, .mk').forEach((d) => d.remove());
+  const last = R ? R.moves[R.ply - 1] : S.chess.history({ verbose: true }).at(-1);
   const at = (sq) => board.querySelector(`.sq[data-sq="${sq}"]`);
   if (last) { at(last.from).classList.add('last'); at(last.to).classList.add('last'); }
-  if (S.chess.inCheck()) {
-    for (const row of S.chess.board()) for (const p of row)
-      if (p && p.type === 'k' && p.color === S.chess.turn()) at(p.square).classList.add('check');
+  if (pos().inCheck()) {
+    for (const row of pos().board()) for (const p of row)
+      if (p && p.type === 'k' && p.color === pos().turn()) at(p.square).classList.add('check');
+  }
+  if (last && R?.notes?.[R.ply - 1].kind) {          // verdict badge in the corner of the square
+    const [x, y] = xy(last.to);
+    board.insertAdjacentHTML('beforeend', mark(R.notes[R.ply - 1].kind));
+    board.lastElementChild.style.cssText = `left:${x * 12.5 + 7.4}%;top:${y * 12.5 + 0.4}%`;
   }
   for (const m of S.premoves) { at(m.from).classList.add('pre'); at(m.to).classList.add('pre'); }
   if (S.sel) {
@@ -244,7 +254,13 @@ function play(mv, spicy = false) {
 
   const mover = m.color;
   S.clock[mover] += S.inc;  // Fischer increment
-  if (spicy) { S.spicyPly.add(S.chess.history().length - 1); toast('Hema went spicy', true); }
+  // The engine flags its own gambles only at full strength, so also look for sacrifices.
+  if (mover !== S.you && (spicy || isSacrifice(m))) {
+    S.spicyPly.add(S.chess.history().length - 1);
+    const lines = ['Hema chose something spicy', 'Hema threw in some spice', 'Hema likes it spicy'];
+    toast(lines[Math.floor(Math.random() * lines.length)], true);
+    chiliBurst(board, ...xy(m.to));
+  }
   if (S.sel && !isMine(S.sel)) S.sel = null;
   highlight(); renderMoves(); renderMaterial(); renderClocks();
   if (!S.running) { S.running = true; S.lastTick = performance.now(); }
@@ -361,12 +377,12 @@ setInterval(tick, 100);
 
 // ---------- material ----------
 // Next to each player: the pieces they captured, and "+N" for whoever is ahead on the board.
-const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 function renderMaterial() {
   const taken = { w: [], b: [] };
-  for (const m of S.chess.history({ verbose: true })) if (m.captured) taken[m.color].push(m.captured);
+  const played = R ? R.moves.slice(0, R.ply) : S.chess.history({ verbose: true });
+  for (const m of played) if (m.captured) taken[m.color].push(m.captured);
   let diff = 0;   // white minus black; counts promotions too
-  for (const p of S.chess.board().flat()) if (p) diff += p.color === 'w' ? VALUE[p.type] : -VALUE[p.type];
+  for (const p of pos().board().flat()) if (p) diff += p.color === 'w' ? VALUE[p.type] : -VALUE[p.type];
   for (const [id, c] of [['taken-top', S.you === 'w' ? 'b' : 'w'], ['taken-bottom', S.you]]) {
     const lead = c === 'w' ? diff : -diff;
     const list = [...'pnbrq'].flatMap((t) => taken[c].filter((x) => x === t));
@@ -381,14 +397,17 @@ function renderMaterial() {
 const CHILI = '<svg role="img" aria-label="spicy"><use href="#i-chili"/></svg>';
 function renderMoves() {
   const h = S.chess.history();
+  const cur = R ? R.ply - 1 : h.length - 1;
   const ol = $('moves');
   ol.innerHTML = '';
+  const kind = (j) => R?.notes?.[j].kind || '';
   for (let i = 0; i < h.length; i += 2) {
     const cell = (j) => j < h.length
-      ? `<span class="${j === h.length - 1 ? 'cur' : ''}">${h[j]}${S.spicyPly.has(j) ? CHILI : ''}</span>` : '<span></span>';
+      ? `<span data-ply="${j + 1}" class="${j === cur ? 'cur' : ''} ${kind(j)}">${h[j]}${S.spicyPly.has(j) ? CHILI : ''}${'brilliant dumb'.includes(kind(j) || '-') ? mark(kind(j)) : ''}</span>` : '<span></span>';
     ol.insertAdjacentHTML('beforeend', `<li><span>${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</li>`);
   }
-  ol.scrollTop = ol.scrollHeight;
+  const row = ol.children[Math.max(0, cur) >> 1];
+  if (row) ol.scrollTop = R ? row.offsetTop - ol.offsetTop - ol.clientHeight / 2 : ol.scrollHeight;
 }
 
 // ---------- game end and score ----------
@@ -436,7 +455,11 @@ function finish(winner, reason, show = true) {
   resetReport();
   $('copied').textContent = '';
   const game = S.gameId;
-  if (show) setTimeout(() => { if (game === S.gameId) $('over').showModal(); }, 500);
+  if (show) setTimeout(() => {
+    if (game !== S.gameId) return;
+    $('over').showModal();
+    if (res === 'w') confetti();
+  }, 500);
 }
 
 function pgn() {
@@ -477,7 +500,7 @@ $('over-fame').addEventListener('submit', async (e) => {
   $('btn-report').textContent = 'Sending...';
   let ok = false;
   try {
-    const body = new URLSearchParams({ 'form-name': 'win', website: '', ...winEntry(), contact: $('in-contact').value.trim() });
+    const body = new URLSearchParams({ 'form-name': 'win', website: '', ...winEntry() });
     ok = (await fetch(INBOX, { method: 'POST', body, signal: AbortSignal.timeout(15000) })).ok;
   } catch { /* offline, blocked or timed out */ }
   if (game !== S.gameId) return;
@@ -517,6 +540,104 @@ confirmClick('btn-new', 'Forfeit?', () => !S.over && S.chess.history().length > 
 });
 $('btn-flip').onclick = () => { S.flipped = !S.flipped; drawSquares(); };
 
+// ---------- game review ----------
+const MARKS = { brilliant: '!!', good: '✓', dumb: '??' };
+const NAMES = { brilliant: 'Brilliant move', good: 'Good move', dumb: 'Insanely dumb move' };
+const mark = (kind) => `<i class="mk ${kind}" title="${NAMES[kind]}">${MARKS[kind]}</i>`;
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+// Closing the game-over window, by button or Esc, opens the review.
+$('over').addEventListener('close', () => { if (S.over && S.playing && !R) startReview(); });
+
+function startReview() {
+  const moves = S.chess.history({ verbose: true });
+  if (!moves.length) return;
+  worker?.terminate();                       // newGame starts a fresh one
+  R = { moves, ply: moves.length, at: new Chess(S.chess.fen()), notes: null, white: null };
+  $('game').classList.add('review');
+  $('rep-result').textContent = `${{ w: 'You won', d: 'Draw', l: 'Hema won' }[lastResult.res]} ${lastResult.reason}`;
+  $('rep-say').textContent = 'Hema is going over the game...';
+  $('rep-wait').hidden = false; $('rep-bar').style.width = 0;
+  $('rep-table').hidden = true; $('graph').style.display = 'none';
+  goTo(moves.length);
+  const me = R;
+  R.stop = analyse(moves, ENGINE_VERSION, {
+    progress: (f) => { $('rep-bar').style.width = f * 100 + '%'; },
+    done: (review) => { if (R === me) { Object.assign(R, review); showReport(); } },
+    fail: () => {
+      if (R !== me) return;
+      $('rep-wait').hidden = true;
+      $('rep-say').textContent = "Hema couldn't finish the report, but you can still step through the game.";
+    },
+  });
+}
+function endReview() {
+  if (!R) return;
+  R.stop?.();
+  R = null;
+  $('game').classList.remove('review');
+}
+
+function goTo(ply) {
+  R.ply = Math.max(0, Math.min(R.moves.length, ply));
+  R.at = new Chess(R.ply ? R.moves[R.ply - 1].after : R.moves[0].before);
+  sync(true); highlight(); renderMoves(); renderMaterial(); renderVerdict(); renderCursor();
+  document.querySelectorAll('#steps-nav button').forEach((b) => {
+    b.disabled = 'first prev'.includes(b.dataset.go) ? R.ply === 0 : R.ply === R.moves.length;
+  });
+}
+const step = (to) => goTo({ first: 0, prev: R.ply - 1, next: R.ply + 1, last: R.moves.length }[to]);
+$('steps-nav').onclick = (e) => { const b = e.target.closest('button'); if (b && R) step(b.dataset.go); };
+$('moves').onclick = (e) => { const s = e.target.closest('[data-ply]'); if (s && R) goTo(+s.dataset.ply); };
+$('graph').onclick = (e) => {
+  const b = $('graph').getBoundingClientRect();
+  if (R?.white) goTo(Math.round((e.clientX - b.left) / b.width * R.moves.length));
+};
+document.addEventListener('keydown', (e) => {
+  const to = { ArrowLeft: 'prev', ArrowRight: 'next', Home: 'first', End: 'last' }[e.key];
+  if (!to || !R || $('over').open || $('tab-play').hidden || e.ctrlKey || e.altKey || e.metaKey) return;
+  e.preventDefault();
+  step(to);
+});
+
+function showReport() {
+  const { moves, notes, white } = R, n = moves.length, hema = S.you === 'w' ? 'b' : 'w';
+  const count = (c, k) => notes.filter((x, i) => moves[i].color === c && x.kind === k).length;
+  const acc = { [S.you]: accuracy(moves, notes, S.you), [hema]: accuracy(moves, notes, hema) };
+  const pct = (a) => (a === null ? '–' : a + '%');
+  $('rep-wait').hidden = true;
+  $('rep-table').hidden = false; $('graph').style.display = '';
+  $('rep-table').innerHTML = `<thead><tr><th></th><th>You</th><th>Hema</th></tr></thead><tbody>
+    <tr><th>Accuracy</th><td>${pct(acc[S.you])}</td><td>${pct(acc[hema])}</td></tr>`
+    + ['brilliant', 'good', 'dumb'].map((k) => `<tr><th>${mark(k)}${NAMES[k]}s</th><td>${count(S.you, k)}</td><td>${count(hema, k)}</td></tr>`).join('')
+    + '</tbody>';
+  const pts = white.map((w, i) => `${i / n * 100},${40 - w * 0.4}`).join(' ');
+  $('graph').innerHTML = `<polygon class="w" points="0,40 ${pts} 100,40"/><line id="cursor" y1="0" y2="40"/>`;
+  $('rep-say').textContent = comment(count(S.you, 'brilliant'), count(S.you, 'dumb'), count(hema, 'dumb'), acc[S.you]);
+  goTo(R.ply);
+}
+function comment(brilliant, dumb, hemaDumb, acc) {
+  const won = lastResult.res === 'w';
+  if (brilliant) return won ? 'You sacrificed and it worked. That is my job.' : 'A brilliant move? Against me? I need a moment.';
+  if (won && dumb === 0) return pick(['Clean game. I have no excuses.', 'You earned that one. Annoyingly.']);
+  if (won) return hemaDumb ? 'We both did dumb things. I did the last one.' : 'It was messy, but a win is a win.';
+  if (dumb >= 3) return pick(['Some of those moves were a gift. Thank you.', 'I have seen braver moves, but not dumber ones.']);
+  if (dumb) return 'One bad moment can spoil a good game. Find the ?? below.';
+  return acc >= 85 ? 'You played well. I just played weirder.' : 'Solid, no disasters. Go for more next time.';
+}
+function renderCursor() {
+  const c = $('cursor');
+  if (c) { const x = R.ply / R.moves.length * 100; c.setAttribute('x1', x); c.setAttribute('x2', x); }
+}
+function renderVerdict() {
+  const m = R.moves[R.ply - 1], note = R.notes?.[R.ply - 1];
+  if (!m) { $('verdict').textContent = 'Starting position. Use the arrows to step through.'; return; }
+  if (!note) { $('verdict').textContent = ''; return; }
+  const who = m.color === S.you ? 'You' : 'Hema';
+  $('verdict').innerHTML = `<b>${esc(m.san)}</b> by ${who}: ${note.kind ? NAMES[note.kind].toLowerCase() : 'not great, not terrible'}.`
+    + (note.best && note.kind !== 'good' && note.kind !== 'brilliant' ? ` Better was <b>${esc(note.best)}</b>.` : '');
+}
+
 // ---------- setup ----------
 function seg(id) {
   const el = $(id);
@@ -553,6 +674,7 @@ function updateSpice() {
 $('in-elo').oninput = updateSpice;
 
 function openSetup() {
+  endReview();
   const saved = JSON.parse(localStorage.getItem('hema.player') || '{}');
   if (saved.name) $('in-name').value = saved.name;
   if (saved.elo) $('in-elo').value = saved.elo;
@@ -576,6 +698,7 @@ $('setup').addEventListener('submit', (e) => {
 });
 
 function newGame() {
+  endReview();
   S.gameId++;
   S.chess = new Chess();
   S.over = false; S.playing = true; S.running = false; S.sel = null; S.premoves = []; drag = null; S.spicyPly.clear();

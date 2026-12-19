@@ -4,7 +4,7 @@
   python tools/check_report.py report.json --add    also add the valid ones to web/data/hall_of_fame.json
 
 report.json holds one report or a list: the fields sent by the website (or a pasted victory card).
-Keep it outside the repo, because it may contain the player's contact. The contact is never copied over.
+Keep it outside the repo: Netlify adds the sender's IP address. Only the game fields are copied over.
 
 Checks that the moves are legal, the result fits the final position, and it is a win for the player.
 A loss on time can't be proven from the moves, so those are marked for a closer look.

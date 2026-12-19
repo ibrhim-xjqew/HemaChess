@@ -7,7 +7,7 @@ It plays gambits, looks for sacrifices and king attacks, and never picks a clear
 
 - **Play it:** https://ibrhim-xjqew.github.io/HemaChess/ (runs in the browser, nothing to install)
 - **Strength:** about 2850 on the engine (CCRL-like) scale, measured against Elo-limited Stockfish at 60+0.6. Engine ratings are not chess.com ratings.
-- **Style:** among moves close to the best score, it prefers the spiciest one: sacrifices, checks, king attacks, traps.
+- **Style:** among moves close to the best score, it prefers the boldest one: sacrifices, checks, king attacks, traps.
 - **Evaluation:** its own NNUE (768→128x2→1), trained on 10M positions from its own self-play games.
 
 ## Features

@@ -441,3 +441,32 @@ the game to a small Netlify form (`inbox/`, project `hemachess-reports`). Report
 Wins on time are only flagged, because the moves can't prove them. If sending fails, the victory card is the backup.
 
 ![Win report](img/web4_report.jpg)
+
+## Step 11: game report, confetti and flying chilies
+
+| Game report | Hema plays something spicy |
+|---|---|
+| ![Game report](img/web5_report.jpg) | ![Chilies](img/web5_spicy.jpg) |
+
+Confetti for beating Hema (triggered by hand for this picture):
+
+![Confetti](img/web5_confetti.jpg)
+
+- **Review:** after a game, step through it with the buttons, the arrow keys, the move list or the graph.
+- **Report:** Hema searches every position (200k nodes, about 0.15 s each on a laptop, no book or personality) and
+  compares winning chances before and after each move.
+  - *Brilliant move*: a sacrifice that keeps at least an even game. If already winning, it must force mate.
+  - *Good move*: costs under 5 points of winning chance.
+  - *Insanely dumb move*: throws away 15 points or more. Anything in between gets no label.
+- **Checked on famous games:**
+
+| Game | Marked brilliant | Marked insanely dumb |
+|---|---|---|
+| Legal's Mate | 6.Nxe5 | 6...Bxd1 |
+| Morphy's Opera Game | 10.Nxb5, 16.Qb8+ | 11...Nbd7 |
+| Immortal Game | 22.Qf6+ | 16...Bc5 and four more |
+| A quiet Ruy Lopez opening | none | none |
+
+- **Spicy alerts now work at every strength.** The engine only signals its gambles at full power, so the page also
+  looks for sacrifices itself. At low levels some of those "sacrifices" are just blunders.
+- The win report no longer asks for a contact. The tagline is now "the chess engine that loves sacrifices".
