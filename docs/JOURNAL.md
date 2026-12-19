@@ -429,3 +429,8 @@ engine automatically if it ever crashes. She is the first name in the Hall of Fa
   a ten-step spice gauge, and a two-click confirm instead of browser pop-ups for resigning.
 - The clock now charges exactly up to the moment a move is made (it was rounded to 0.1 s ticks).
 - The Results page only shows matches of the newest tested version.
+
+**Material counter:** each player now shows the pieces they captured, and "+N" for whoever is ahead on the board
+(pawn 1, knight and bishop 3, rook 5, queen 9; promotions count). Layout test on a phone with a worst case of 15 captures:
+
+![Material counter](img/web3_material.jpg)

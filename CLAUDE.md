@@ -101,6 +101,6 @@ Step 9 done (v0.9): UCI_LimitStrength/UCI_Elo (search.cpp weak_choice: depth 1+(
 spice bonus). Calibrated vs SF UCI_Elo 1400/2000/2600 at 10+0.1 (within +-80). Web: Fair/Tougher(+300)/Full power; Hall of Fame tiers by Hema strength.
 Wasm needs -sSTACK_SIZE=8MB (64 KB default crashed deep searches). Page auto-restarts a crashed engine worker.
 Step 10 done (web only, engine still v0.9): premoves (S.premoves queue, shown() = real position + queue), dark mode
-(data-theme on <html>, localStorage hema.theme), redesign with the setup form in the side panel. Asset tags are ?v=1.0.
+(data-theme on <html>, localStorage hema.theme), redesign with the setup form in the side panel. Material counter (renderMaterial). Asset tags are ?v=1.1.
 Next: bigger net / more data, more search (singular extensions, continuation history). Ideas parked: brother-prep from his chess.com games,
 custom GUI after the engine is complete (GUI should set OpponentElo from the player's rating).

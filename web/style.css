@@ -72,8 +72,13 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 14px
 .player-bar { display: flex; align-items: center; gap: 14px; height: 60px; }
 .who { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
 .who div { min-width: 0; }
-.who b { display: block; font-size: 16px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.who small { color: var(--muted); font-size: 13px; }
+.name { display: flex; align-items: baseline; gap: 8px; }
+.who b { font-size: 16px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who small { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.taken { display: flex; align-items: center; height: 20px; }
+.taken i { width: 18px; height: 18px; flex: none; margin-right: -9px; background: var(--muted); mask: var(--p) center / contain no-repeat; -webkit-mask: var(--p) center / contain no-repeat; }
+.taken i.end { margin-right: 1px; }
+.taken b { flex: none; overflow: visible; font-size: 13px; margin-left: 5px; font-variant-numeric: tabular-nums; }
 .avatar { width: 42px; height: 42px; flex: none; border-radius: 10px; background: #a9b0b8; display: grid; place-items: center; }
 .avatar img { width: 36px; height: 36px; display: block; }
 .clock { font-variant-numeric: tabular-nums; font-weight: 650; font-size: 25px; line-height: 42px; padding: 0 14px; border-radius: 10px;
@@ -230,6 +235,8 @@ dialog::backdrop { background: rgba(8, 10, 12, .6); }
   .step { grid-template-columns: 120px 1fr 48px; }
 }
 @media (max-width: 460px) {
+  .taken i { width: 15px; height: 15px; margin-right: -10px; }
+  .taken i.end { margin-right: -1px; }
   .brand { font-size: 0; gap: 0; }
   .fame { padding: 16px; gap: 10px; }
 }

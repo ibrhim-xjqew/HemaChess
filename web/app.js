@@ -246,7 +246,7 @@ function play(mv, spicy = false) {
   S.clock[mover] += S.inc;  // Fischer increment
   if (spicy) { S.spicyPly.add(S.chess.history().length - 1); toast('Hema went spicy', true); }
   if (S.sel && !isMine(S.sel)) S.sel = null;
-  highlight(); renderMoves(); renderClocks();
+  highlight(); renderMoves(); renderMaterial(); renderClocks();
   if (!S.running) { S.running = true; S.lastTick = performance.now(); }
   if (checkEnd()) return true;
   if (!myTurn()) askEngine();
@@ -358,6 +358,24 @@ function tick() {
   renderClocks();
 }
 setInterval(tick, 100);
+
+// ---------- material ----------
+// Next to each player: the pieces they captured, and "+N" for whoever is ahead on the board.
+const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+function renderMaterial() {
+  const taken = { w: [], b: [] };
+  for (const m of S.chess.history({ verbose: true })) if (m.captured) taken[m.color].push(m.captured);
+  let diff = 0;   // white minus black; counts promotions too
+  for (const p of S.chess.board().flat()) if (p) diff += p.color === 'w' ? VALUE[p.type] : -VALUE[p.type];
+  for (const [id, c] of [['taken-top', S.you === 'w' ? 'b' : 'w'], ['taken-bottom', S.you]]) {
+    const lead = c === 'w' ? diff : -diff;
+    const list = [...'pnbrq'].flatMap((t) => taken[c].filter((x) => x === t));
+    $(id).innerHTML = list.map((t, i) =>
+      `<i class="${list[i + 1] !== t ? 'end' : ''}" style="--p:url('pieces/w${t.toUpperCase()}.svg')"></i>`).join('')
+      + (lead > 0 ? `<b>+${lead}</b>` : '');
+    $(id).title = list.length ? 'Captured pieces' : '';
+  }
+}
 
 // ---------- move list ----------
 const CHILI = '<svg role="img" aria-label="spicy"><use href="#i-chili"/></svg>';
@@ -536,14 +554,14 @@ function newGame() {
   S.pieces.forEach((el) => el.remove()); S.pieces.clear();
   lastResult = null;
   $('name-bottom').textContent = S.name;
-  $('sub-bottom').textContent = `rating ${S.elo}`;
+  $('sub-bottom').textContent = S.elo;
   $('avatar-bottom').src = `pieces/${S.you}K.svg`;
   $('avatar-top').src = `pieces/${S.you === 'w' ? 'b' : 'w'}N.svg`;
-  $('sub-top').textContent = S.strength ? `rating ${S.strength}` : 'full power';
+  $('sub-top').textContent = S.strength || 'full power';
   heat('heat-live', S.spice); $('spice-live').textContent = S.spice;
   startEngine();
   send('ucinewgame');
-  sync(); drawSquares(); renderMoves(); renderClocks(); renderScore();
+  sync(); drawSquares(); renderMoves(); renderMaterial(); renderClocks(); renderScore();
   if (S.you === 'b') { S.running = true; S.lastTick = performance.now(); askEngine(); }
 }
 

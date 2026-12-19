@@ -14,7 +14,7 @@
   })();
 </script>
 <link rel="icon" href="pieces/bN.svg">
-<link rel="stylesheet" href="style.css?v=1.0">
+<link rel="stylesheet" href="style.css?v=1.1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -43,7 +43,7 @@
     <div class="game setting" id="game">
       <div class="board-col">
         <div class="player-bar">
-          <div class="who"><span class="avatar"><img id="avatar-top" src="pieces/bN.svg" alt=""></span><div><b>Hema</b><small id="sub-top">ready when you are</small></div></div>
+          <div class="who"><span class="avatar"><img id="avatar-top" src="pieces/bN.svg" alt=""></span><div><div class="name"><b>Hema</b><small id="sub-top"></small></div><div class="taken" id="taken-top"></div></div></div>
           <div class="thinking" id="thinking"><i></i><i></i><i></i></div>
           <div class="clock" id="clock-top">3:00</div>
         </div>
@@ -52,7 +52,7 @@
           <div class="promo" id="promo" hidden></div>
         </div>
         <div class="player-bar">
-          <div class="who"><span class="avatar"><img id="avatar-bottom" src="pieces/wK.svg" alt=""></span><div><b id="name-bottom">You</b><small id="sub-bottom">white or black?</small></div></div>
+          <div class="who"><span class="avatar"><img id="avatar-bottom" src="pieces/wK.svg" alt=""></span><div><div class="name"><b id="name-bottom">You</b><small id="sub-bottom"></small></div><div class="taken" id="taken-bottom"></div></div></div>
           <div class="clock" id="clock-bottom">3:00</div>
         </div>
       </div>
@@ -156,6 +156,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <footer>Pieces by Colin M.L. Burnett (CC BY-SA 3.0) · rules by chess.js</footer>
-<script type="module" src="app.js?v=1.0"></script>
+<script type="module" src="app.js?v=1.1"></script>
 </body>
 </html>
