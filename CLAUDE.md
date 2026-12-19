@@ -101,7 +101,7 @@ Step 9 done (v0.9): UCI_LimitStrength/UCI_Elo (search.cpp weak_choice: depth 1+(
 spice bonus). Calibrated vs SF UCI_Elo 1400/2000/2600 at 10+0.1 (within +-80). Web: Fair/Tougher(+300)/Full power; Hall of Fame tiers by Hema strength.
 Wasm needs -sSTACK_SIZE=8MB (64 KB default crashed deep searches). Page auto-restarts a crashed engine worker.
 Step 10 done (web only, engine still v0.9): premoves (S.premoves queue, shown() = real position + queue), dark mode
-(data-theme on <html>, localStorage hema.theme), redesign with the setup form in the side panel. Material counter (renderMaterial). Asset tags are ?v=1.3 (also the review.js import in app.js).
+(data-theme on <html>, localStorage hema.theme), redesign with the setup form in the side panel. Material counter (renderMaterial). Asset tags are ?v=1.4; review.js has its own tag in the app.js import.
 Win reports: the win screen posts to a Netlify form (inbox/, project hemachess-reports, deployed from a copy of inbox/ only, never the repo).
 Read them with the Netlify connector (get-submissions), save outside the repo, run python tools/check_report.py <file> [--add]. Never publish IP addresses.
 Game review (web/review.js): after a game, step with arrows/clicks; report judges each move with 200k-node searches

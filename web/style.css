@@ -250,12 +250,17 @@ dialog::backdrop { background: rgba(8, 10, 12, .6); }
 .sf .bar { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; margin: 8px 0 12px; }
 .sf .bar i { display: block; height: 100%; background: var(--accent); }
 .sf small { color: var(--muted); font-size: 13px; }
-.steps { display: grid; gap: 10px; margin-bottom: 16px; }
-.step { display: grid; grid-template-columns: 210px 1fr 56px; align-items: center; gap: 14px; font-size: 14px; }
-.step .bar { height: 14px; }
-.step .bar i { display: block; height: 100%; min-width: 2px; background: var(--ink); border-radius: 0 4px 4px 0; }
-.step .bar i.neg { background: var(--accent); }
-.step b { text-align: right; font-variant-numeric: tabular-nums; }
+#now { margin: 0 0 22px; }
+#now b { color: var(--ink); }
+.steps { margin-bottom: 18px; }
+.step { display: grid; grid-template-columns: 230px 1fr 104px 92px; align-items: center; gap: 16px; font-size: 15px; min-height: 42px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.step.head { border: 0; min-height: 30px; font-size: 13px; color: var(--muted); }
+.step > :nth-child(n+3) { text-align: right; }
+.step small { color: var(--muted); font-size: 13px; margin-left: 5px; }
+.step .num { color: var(--muted); display: inline-block; width: 20px; }
+.track { position: relative; height: 4px; border-radius: 2px; background: var(--raise); }
+.track i { position: absolute; top: 0; height: 100%; border-radius: 2px; background: var(--accent); opacity: .45; }
+.track u { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
 
 @media (max-width: 900px) {
   .top { grid-template-columns: auto 1fr auto; gap: 14px; padding: 10px 14px; }
@@ -269,7 +274,10 @@ dialog::backdrop { background: rgba(8, 10, 12, .6); }
   .moves { flex: none; height: 140px; }
   .steps-nav { order: -1; }
   .page h1 { font-size: 34px; }
-  .step { grid-template-columns: 120px 1fr 48px; }
+  .step { grid-template-columns: 1fr 88px 74px; gap: 4px 10px; padding: 9px 0; font-size: 14px; }
+  .step .track { grid-column: 1 / -1; grid-row: 2; }
+  .step.head .track { display: none; }
+  .step > :nth-child(1) { text-align: left; }
 }
 @media (max-width: 460px) {
   .taken i { width: 15px; height: 15px; margin-right: -10px; }

@@ -470,3 +470,11 @@ Confetti for beating Hema (triggered by hand for this picture):
 - **Spicy alerts now work at every strength.** The engine only signals its gambles at full power, so the page also
   looks for sacrifices itself. At low levels some of those "sacrifices" are just blunders.
 - The win report no longer asks for a contact. The tagline is now "the chess engine that loves sacrifices".
+
+**Results page:** it now shows Hema's rating after each step instead of Elo gained, with a rough chess.com number.
+
+![Ratings per step](img/web5_ratings.jpg)
+
+The engine ratings come from the Stockfish matches (give or take 100). The chess.com number is a chain of rough
+conversions: Stockfish's fixed ratings are tied to the CCRL list, a forum formula gives FIDE = 0.7 x CCRL + 840,
+and chess.com blitz runs about 300 above FIDE. There is no official conversion, so it could easily be 200 off.

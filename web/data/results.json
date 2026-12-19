@@ -38,40 +38,46 @@
  ],
  "steps": [
   {
-   "label": "3 \u00b7 memory + move order",
-   "elo": 282
+   "step": 2,
+   "label": "First version that plays",
+   "elo": 2070,
+   "chesscom": 2600
   },
   {
-   "label": "4 \u00b7 null move",
-   "elo": 110
+   "step": 3,
+   "label": "Remembers positions",
+   "elo": 2450,
+   "chesscom": 2850
   },
   {
-   "label": "4 \u00b7 late move reductions",
-   "elo": 124
+   "step": 4,
+   "label": "Skips hopeless moves",
+   "elo": 2650,
+   "chesscom": 3000
   },
   {
-   "label": "5 \u00b7 tuned evaluation",
-   "elo": 87
+   "step": 5,
+   "label": "Tuned sense of position",
+   "elo": 2725,
+   "chesscom": 3050
   },
   {
-   "label": "6 \u00b7 spicy personality",
-   "elo": -17
+   "step": 6,
+   "label": "Risky personality",
+   "elo": 2710,
+   "chesscom": 3050
   },
   {
-   "label": "7 \u00b7 neural network",
-   "elo": 171
+   "step": 7,
+   "label": "Neural network",
+   "elo": 2750,
+   "chesscom": 3050
   },
   {
-   "label": "8 \u00b7 faster network updates",
-   "elo": 42
-  },
-  {
-   "label": "8 \u00b7 smarter pruning",
-   "elo": 301
-  },
-  {
-   "label": "8 \u00b7 aspiration windows",
-   "elo": 56
+   "step": 8,
+   "label": "Faster, smarter search",
+   "elo": 2850,
+   "chesscom": 3150
   }
  ]
 }

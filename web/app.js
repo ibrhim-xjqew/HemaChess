@@ -784,16 +784,23 @@ async function loadFame() {
 
 async function loadResults() {
   if ($('sf-results').childElementCount) return;
-  const d = await (await fetch('data/results.json')).json();
+  const d = await (await fetch('data/results.json', { cache: 'no-cache' })).json();
   const newest = d.stockfish.reduce((v, r) => Math.max(v, +r.version), 0);   // older versions' matches would mislead
   $('sf-results').innerHTML = d.stockfish.filter((r) => +r.version === newest).map((r) => {
     const pct = Math.round(r.points / r.games * 100);
     return `<div class="sf"><div class="opp">vs ${esc(r.opponent)}</div><div class="pct">${pct}%</div>
       <div class="bar"><i style="width:${pct}%"></i></div><small>${r.points} / ${r.games} points · v${esc(r.version)}</small></div>`;
   }).join('');
-  const max = Math.max(...d.steps.map((s) => Math.abs(s.elo)));
-  $('steps').innerHTML = d.steps.map((s) =>
-    `<div class="step"><span>${esc(s.label)}</span><div class="bar"><i class="${s.elo < 0 ? 'neg' : ''}" style="width:${Math.abs(s.elo) / max * 100}%"></i></div><b>${s.elo > 0 ? '+' : ''}${s.elo}</b></div>`).join('');
+  // One row per step: a dot on a 2000 to 3000 scale, with a trail from the rating before it.
+  const x = (elo) => (elo - 2000) / 10, now = d.steps.at(-1);
+  $('now').innerHTML = `Hema is now rated about <b>${now.elo}</b> as an engine. That is very roughly <b>${now.chesscom}</b> in chess.com blitz, where Magnus Carlsen sits around 3300.`;
+  $('steps').innerHTML = '<div class="step head"><span>What was added</span><span class="track" style="background:none"></span><span>Engine rating</span><span>chess.com</span></div>'
+    + d.steps.map((s, i) => {
+      const from = i ? d.steps[i - 1].elo : s.elo, gain = s.elo - from;
+      return `<div class="step"><span><span class="num">${s.step}</span>${esc(s.label)}</span>
+        <div class="track"><i style="left:${x(Math.min(from, s.elo))}%;width:${Math.abs(gain) / 10}%"></i><u style="left:${x(s.elo)}%"></u></div>
+        <span><b>${s.elo}</b><small>${i ? (gain > 0 ? '+' : '−') + Math.abs(gain) : 'start'}</small></span><span>~${s.chesscom}</span></div>`;
+    }).join('');
 }
 
 // ---------- start ----------

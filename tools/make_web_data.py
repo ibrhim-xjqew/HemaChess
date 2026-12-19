@@ -1,7 +1,7 @@
 """Build web/data/results.json for the website's Results page from docs/results.json.
 
 Usage: python tools/make_web_data.py
-Shows the latest Stockfish result per level at 60+0.6, plus the Elo gained per step.
+Shows the latest Stockfish result per level at 60+0.6, plus Hema's rating after each step.
 """
 import json
 import re
@@ -26,17 +26,26 @@ stockfish = [
     for elo, m in sorted(latest.items())
 ]
 
-steps = [
-    {"label": "3 · memory + move order", "elo": 282},
-    {"label": "4 · null move", "elo": 110},
-    {"label": "4 · late move reductions", "elo": 124},
-    {"label": "5 · tuned evaluation", "elo": 87},
-    {"label": "6 · spicy personality", "elo": -17},
-    {"label": "7 · neural network", "elo": 171},
-    {"label": "8 · faster network updates", "elo": 42},
-    {"label": "8 · smarter pruning", "elo": 301},
-    {"label": "8 · aspiration windows", "elo": 56},
+# Rating after each step, measured against Stockfish at fixed ratings (docs/JOURNAL.md), about +-100.
+# Steps 5 and 6 are derived from the match against the version before.
+RATINGS = [
+    (2, "First version that plays", 2070),
+    (3, "Remembers positions", 2450),
+    (4, "Skips hopeless moves", 2650),
+    (5, "Tuned sense of position", 2725),
+    (6, "Risky personality", 2710),
+    (7, "Neural network", 2750),
+    (8, "Faster, smarter search", 2850),
 ]
+
+
+def chesscom_blitz(elo):
+    """Very rough. Stockfish's UCI_Elo is anchored to the CCRL list; FIDE = 0.7 * CCRL + 840 is a
+    formula from the TalkChess forum; chess.com blitz is about 300 above FIDE for titled players."""
+    return round((0.7 * elo + 840 + 300) / 50) * 50
+
+
+steps = [{"step": n, "label": label, "elo": elo, "chesscom": chesscom_blitz(elo)} for n, label, elo in RATINGS]
 
 out = ROOT / "web/data/results.json"
 out.parent.mkdir(parents=True, exist_ok=True)
