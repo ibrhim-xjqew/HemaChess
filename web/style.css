@@ -183,6 +183,10 @@ dialog::backdrop { background: rgba(8, 10, 12, .6); }
 .over-fame { background: var(--accent-soft); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
 .over-fame p { font-size: 14px; line-height: 1.45; margin-bottom: 12px; }
 .over-fame .btn { width: 100%; }
+.over-fame input { width: 100%; height: 42px; padding: 0 12px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+.over-fame input::placeholder { color: var(--muted); }
+.over-fame .hint { font-size: 12px; margin: 10px 0 0; }
+.link { background: none; padding: 6px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .over-actions { display: flex; gap: 8px; margin-top: 8px; }
 .over-actions .btn { padding: 0 8px; font-size: 14px; }
 .over .copied { font-size: 13px; margin-top: 12px; }

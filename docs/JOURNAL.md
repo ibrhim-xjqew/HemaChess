@@ -434,3 +434,10 @@ engine automatically if it ever crashes. She is the first name in the Hall of Fa
 (pawn 1, knight and bishop 3, rook 5, queen 9; promotions count). Layout test on a phone with a worst case of 15 captures:
 
 ![Material counter](img/web3_material.jpg)
+
+**Win reports:** winners tap "Report my win" instead of copying a card and hunting for a contact. The page posts
+the game to a small Netlify form (`inbox/`, project `hemachess-reports`). Reports are checked by hand:
+`tools/check_report.py` replays the game and rejects illegal moves, fake mates and results that don't fit.
+Wins on time are only flagged, because the moves can't prove them. If sending fails, the victory card is the backup.
+
+![Win report](img/web4_report.jpg)

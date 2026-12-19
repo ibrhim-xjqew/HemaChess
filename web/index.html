@@ -14,7 +14,7 @@
   })();
 </script>
 <link rel="icon" href="pieces/bN.svg">
-<link rel="stylesheet" href="style.css?v=1.1">
+<link rel="stylesheet" href="style.css?v=1.2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -140,10 +140,15 @@
     <h2 id="over-title">You beat Hema!</h2>
     <p id="over-reason">by checkmate</p>
     <div class="score"><span id="over-you">0</span><em>:</em><span id="over-hema">0</span></div>
-    <div id="over-fame" class="over-fame" hidden>
-      <p>You've earned a place in the Hall of Fame. Send your victory card to Hema's creator to claim it.</p>
-      <button class="btn primary" id="btn-card">Copy victory card</button>
-    </div>
+    <form id="over-fame" class="over-fame" hidden>
+      <p id="report-text"></p>
+      <div id="report-fields">
+        <input id="in-contact" maxlength="80" aria-label="Contact, optional" placeholder="Instagram, email... (optional)" autocomplete="off">
+        <button class="btn primary" id="btn-report">Report my win</button>
+        <p class="hint">Sends your name, rating, game settings and moves to Hema's creator. Your contact is never shown on the site.</p>
+      </div>
+      <button type="button" class="link" id="btn-card" hidden>Copy victory card instead</button>
+    </form>
     <button class="btn primary big" id="btn-rematch">Rematch</button>
     <div class="over-actions">
       <button class="btn" id="btn-settings">Settings</button>
@@ -156,6 +161,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <footer>Pieces by Colin M.L. Burnett (CC BY-SA 3.0) · rules by chess.js</footer>
-<script type="module" src="app.js?v=1.1"></script>
+<script type="module" src="app.js?v=1.2"></script>
 </body>
 </html>

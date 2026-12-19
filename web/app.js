@@ -433,6 +433,7 @@ function finish(winner, reason, show = true) {
   $('over-you').textContent = s.w + s.d / 2;
   $('over-hema').textContent = s.l + s.d / 2;
   $('over-fame').hidden = res !== 'w';
+  resetReport();
   $('copied').textContent = '';
   const game = S.gameId;
   if (show) setTimeout(() => { if (game === S.gameId) $('over').showModal(); }, 500);
@@ -453,15 +454,46 @@ async function copy(text, msg) {
 }
 
 $('btn-pgn').onclick = () => copy(pgn(), 'PGN copied');
-$('btn-card').onclick = () => {
-  const entry = {
-    name: S.name, rating: S.elo, hema: S.strength || 'full', spice: S.spice, tc: S.tcLabel,
-    color: S.you === 'w' ? 'white' : 'black', date: new Date().toISOString().slice(0, 10),
-    reason: lastResult.reason, moves: S.chess.history().length,
-    pgn: pgn(),
-  };
-  copy('HEMA HALL OF FAME CLAIM\n' + JSON.stringify(entry), 'Victory card copied, send it over!');
-};
+// ---------- win reports ----------
+// Posts to the Netlify form in inbox/index.html. Reports are checked by hand (tools/check_report.py)
+// before they go into the Hall of Fame.
+const INBOX = 'https://hemachess-reports.netlify.app/';
+const winEntry = () => ({
+  name: S.name, rating: S.elo, hema: S.strength || 'full', spice: S.spice, tc: S.tcLabel,
+  color: S.you === 'w' ? 'white' : 'black', date: new Date().toISOString().slice(0, 10),
+  reason: lastResult.reason, moves: S.chess.history().length, pgn: pgn(),
+});
+function resetReport() {
+  $('report-text').textContent = "You've earned a place in the Hall of Fame. Report your win to claim it.";
+  $('report-fields').hidden = false;
+  $('btn-card').hidden = true;
+  $('btn-report').disabled = false;
+  $('btn-report').textContent = 'Report my win';
+}
+$('over-fame').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const game = S.gameId;
+  $('btn-report').disabled = true;
+  $('btn-report').textContent = 'Sending...';
+  let ok = false;
+  try {
+    const body = new URLSearchParams({ 'form-name': 'win', website: '', ...winEntry(), contact: $('in-contact').value.trim() });
+    ok = (await fetch(INBOX, { method: 'POST', body, signal: AbortSignal.timeout(15000) })).ok;
+  } catch { /* offline, blocked or timed out */ }
+  if (game !== S.gameId) return;
+  if (ok) {
+    $('report-text').textContent = "Win reported! You'll be on the wall once the game has been checked.";
+    $('report-fields').hidden = true;
+    $('btn-card').hidden = true;
+  } else {
+    $('report-text').textContent = "The report didn't go through. Try again, or copy the victory card and send it to Hema's creator.";
+    $('btn-report').disabled = false;
+    $('btn-report').textContent = 'Try again';
+    $('btn-card').hidden = false;
+  }
+});
+$('btn-card').onclick = () => copy('HEMA HALL OF FAME CLAIM\n' + JSON.stringify(winEntry()), 'Victory card copied');
+
 $('btn-close').onclick = () => $('over').close();
 $('btn-rematch').onclick = () => { $('over').close(); newGame(); };
 $('btn-settings').onclick = () => { $('over').close(); openSetup(); };
