@@ -109,6 +109,9 @@ Game review (web/review.js): after a game, step with arrows/clicks; report judge
 Step 12 done (v0.9.1): engine option HumanElo (200..3000, chess.com blitz; table HUMAN_LEVELS in search.cpp), used by the website's
 Fair/Tougher instead of UCI_Elo. Calibrated with tools/human_level.py (cp loss vs 336M chess.com moves): self-play PGN from startpos with the book.
 The "hema" field in win reports is now on the chess.com scale. Web build: EMSDK=C:/emsdk EM_CONFIG=C:/emsdk/.emscripten cmake --build (scratch)/build-web in Git Bash.
+Step 13 (v0.9.2): phone/iPad layout, look back during a game, custom clocks per side, Reset match, chess.com-style report
+classes with fun names, BookStyle option (Brother = his openings from tools/make_brother_book.py <pgn> AnaPapaYla; his games
+are in %APPDATA%\org.encroissant.app\db). Tagline: "the sacrificing chess engine". Local preview: .claude/launch.json "web".
 Don't call the engine "spicy" in taglines; "spicy" is only for its moves and the Spice gauge.
 Next: bigger net / more data, more search (singular extensions, continuation history). Ideas parked: brother-prep from his chess.com games,
 custom GUI after the engine is complete (GUI should set OpponentElo from the player's rating).

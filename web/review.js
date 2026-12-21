@@ -29,14 +29,22 @@ const NODES = 200000;   // per position: about 0.15 s on a laptop
 // Winning chance in percent for a centipawn score.
 export const winChance = (cp) => 100 / (1 + Math.exp(-0.00368 * Math.max(-2000, Math.min(2000, cp))));
 
-// Verdict for one move. before/after: the mover's winning chance, with best play and after the move.
-//   brilliant: a sound sacrifice that keeps at least an even game. When already completely winning,
-//   only a sacrifice that forces mate counts.
-//   good: costs under 5 points of winning chance; dumb: throws away 15 or more; otherwise no label
-export function judge(move, before, after, onlyMove) {
+// Verdict for one move, with chess.com's thresholds. before/after: the mover's winning chance
+// (0..100) with best play and after the move. prev: the opponent's move just before, if any:
+// { loss, before } with before = the opponent's winning chance before their move.
+//   brilliant: a sound sacrifice that keeps at least an even game (when already completely
+//   winning, only a sacrifice that forces mate counts)
+//   best / excellent / good / inaccuracy / mistake / dumb (blunder): by the chance lost
+//   miss: the opponent just made a mistake and this move gives the gift straight back
+export function judge(move, before, after, onlyMove, prev) {
   const loss = Math.max(0, before - after);
-  let kind = loss < 5 ? 'good' : loss >= 15 ? 'dumb' : '';
+  let kind = loss < 0.5 ? 'best' : loss < 2 ? 'excellent' : loss < 5 ? 'good'
+    : loss < 10 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'dumb';
   if (loss < 3 && after >= 45 && (before < 97 || (after === 100 && !move.san.endsWith('#'))) && !onlyMove && isSacrifice(move)) kind = 'brilliant';
+  if (prev && prev.loss >= 10 && loss >= 8) {
+    const was = 100 - prev.before;            // what this side had before the opponent's mistake
+    if (after >= was - 10) kind = 'miss';     // worse than that is a blunder of its own
+  }
   return { kind, loss };
 }
 
@@ -63,9 +71,9 @@ export function analyse(moves, version, { progress, done, fail }) {
     send('position startpos' + (played ? ' moves ' + played : ''));
     send('go nodes ' + NODES);
   };
-  const summarise = () => ({
-    white,
-    notes: moves.map((m, k) => {
+  const summarise = () => {
+    const notes = [];
+    moves.forEach((m, k) => {
       const mine = (w) => (m.color === 'w' ? w : 100 - w);
       const c = new Chess(m.before);
       const asBest = best[k] === m.lan;
@@ -74,9 +82,10 @@ export function analyse(moves, version, { progress, done, fail }) {
       if (!asBest && best[k]) {
         try { san = c.move({ from: best[k].slice(0, 2), to: best[k].slice(2, 4), promotion: best[k][4] }).san; c.undo(); } catch { }
       }
-      return { ...judge(m, before, after, c.moves().length === 1), best: san };
-    }),
-  });
+      notes.push({ ...judge(m, before, after, c.moves().length === 1, notes[k - 1]), before, best: san });
+    });
+    return { white, notes };
+  };
 
   worker.onmessage = (e) => {
     const line = String(e.data);

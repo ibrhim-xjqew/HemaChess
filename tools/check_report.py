@@ -31,7 +31,7 @@ def check(r):
             "rating": int(r["rating"]),
             "hema": "full" if r["hema"] == "full" else int(r["hema"]),
             "spice": int(r["spice"]),
-            "tc": str(r["tc"])[:8],
+            "tc": str(r["tc"])[:24],
             "color": r["color"],
             "date": str(r["date"])[:10],
             "reason": r["reason"],

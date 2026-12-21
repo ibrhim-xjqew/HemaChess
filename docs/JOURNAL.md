@@ -513,3 +513,28 @@ round robin (20 games per pair) every level beat the one below it.
 
 **Limits:** this compares mistakes, not results. Nobody has checked the levels with enough games against real people,
 and Hema punishes blunders more reliably than a human, so it may feel stronger than its number.
+
+## Step 13: phones, tablets, big brother openings (v0.9.2)
+
+**Phones and iPads.** On a phone the board now runs edge to edge with the clocks above and below, and the moves
+sit in one scrolling line under the board, like the chess.com app. iPads get a bigger board (portrait) or the
+desktop layout (landscape). Tested at 390x844 (iPhone), 820x1180 and 1180x820 (iPad).
+
+<img src="img/web6_phone_lookback.jpg" width="234"> <img src="img/web6_phone_report.jpg" width="234">
+
+**During a game:** the arrows (or a tap on a move) show earlier positions while the game goes on; a tap on the
+board or "Back to the game" returns. Copy PGN is always in the button row. "Reset match" clears the score.
+**Custom time:** separate time and increment for you and for Hema (m:ss allowed, so 1 minute vs 1 second works).
+
+**Game report:** chess.com's classes, renamed: Brilliant, Best, Excellent, Good, Book, Bit sloppy (inaccuracy),
+Oops (mistake), "How the hell did you miss this?!" (miss: the opponent just erred and the move gives it back)
+and Really dumb (blunder). Thresholds by winning chance lost: 0.5 / 2 / 5 / 10 / 20 points.
+Book = everything up to Hema's last book move.
+
+**Big brother openings:** new engine option `BookStyle` (Hema or Brother). `tools/make_brother_book.py` reads
+6,270 of his blitz and rapid chess.com games (no bullet, no daily) and keeps every move he played at least twice
+and in at least 5% of the games that reached the position, up to move 12: 2,265 moves (src/book_brother.h).
+He plays 1.e4 as White (2,940 of 3,117 games), the Sicilian against 1.e4 and 1...Nf6 against 1.d4.
+His lines are kept even where an engine prefers something else. Bench unchanged (111,173), perft and tactics pass.
+
+Tagline: "the sacrificing chess engine".

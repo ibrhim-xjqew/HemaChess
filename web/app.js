@@ -1,9 +1,9 @@
 import { Chess } from './vendor/chess.js';
-import { VALUE, isSacrifice, analyse, accuracy, confetti, chiliBurst } from './review.js?v=1.3';
+import { VALUE, isSacrifice, analyse, accuracy, confetti, chiliBurst } from './review.js?v=1.4';
 
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
-const ENGINE_VERSION = '0.9.1';  // bump to make browsers fetch a new engine build
+const ENGINE_VERSION = '0.9.2';  // bump to make browsers fetch a new engine build
 
 // ---------- state ----------
 const S = {
@@ -11,11 +11,12 @@ const S = {
   you: 'w',            // player's color
   flipped: false,
   name: '', elo: 1200, spice: 81, tcLabel: '3+2',
-  clock: { w: 180000, b: 180000 }, inc: 2000,
+  clock: { w: 180000, b: 180000 }, incs: { w: 2000, b: 2000 },
+  tcYou: { base: 180000, inc: 2000 }, tcHema: { base: 180000, inc: 2000 }, bookStyle: 'Hema',
   running: false, lastTick: 0,
   over: false, gameId: 0,
-  sel: null, pieces: new Map(), spicyPly: new Set(),
-  pendingSpice: false,
+  sel: null, pieces: new Map(), spicyPly: new Set(), bookPly: new Set(),
+  pendingSpice: false, pendingBook: false,
   premoves: [],        // queued {from, to}, played one by one after Hema's moves
 };
 
@@ -35,6 +36,7 @@ function startEngine() {
   };
   send('uci');
   send(`setoption name OpponentElo value ${S.elo}`);
+  send(`setoption name BookStyle value ${S.bookStyle}`);
   send(`setoption name UCI_LimitStrength value ${S.strength ? 'true' : 'false'}`);
   if (S.strength) send(`setoption name HumanElo value ${S.strength}`);
 }
@@ -42,16 +44,18 @@ const send = (cmd) => worker.postMessage(cmd);
 
 function onEngine(line) {
   if (line.startsWith('info string spice')) S.pendingSpice = true;
+  if (line.startsWith('info string book')) S.pendingBook = true;
   if (!line.startsWith('bestmove')) return;
   const uci = line.split(' ')[1];
   if (S.over || S.chess.turn() === S.you || !uci || uci === '(none)') return;
   $('thinking').classList.remove('on');
-  const spicy = S.pendingSpice;
-  S.pendingSpice = false;
+  const spicy = S.pendingSpice, book = S.pendingBook;
+  S.pendingSpice = S.pendingBook = false;
   const game = S.gameId;
   const go = () => {
     if (game !== S.gameId || S.over || S.chess.turn() === S.you) return;
     $('thinking').classList.remove('on');
+    if (book) S.bookPly.add(S.chess.history().length);
     play({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }, spicy);
   };
   // At limited strength the search is tiny: pause a moment so Hema doesn't move instantly.
@@ -62,18 +66,20 @@ function onEngine(line) {
 
 function askEngine() {
   if (S.over) return;
-  S.pendingSpice = false;
+  S.pendingSpice = S.pendingBook = false;
   S.askedAt = performance.now();
   $('thinking').classList.add('on');
   const moves = S.chess.history({ verbose: true }).map((m) => m.lan).join(' ');
   send('position startpos' + (moves ? ' moves ' + moves : ''));
-  send(`go wtime ${Math.round(S.clock.w)} btime ${Math.round(S.clock.b)} winc ${S.inc} binc ${S.inc}`);
+  send(`go wtime ${Math.round(S.clock.w)} btime ${Math.round(S.clock.b)} winc ${S.incs.w} binc ${S.incs.b}`);
 }
 
 // ---------- board ----------
 const board = $('board');
 let drag = null;
 let R = null;          // review state after a game: { moves, ply, at, notes, white, stop }
+let P = null;          // looking back during a game: { moves, ply, at }
+const V = () => R || P; // whichever earlier position is on the board
 function xy(sq) {
   const f = FILES.indexOf(sq[0]), r = +sq[1] - 1;
   return S.flipped ? [7 - f, r] : [f, 7 - r];
@@ -106,12 +112,13 @@ function drawSquares() {
 }
 
 // The position being looked at: an earlier one while reviewing, else the live game.
-const pos = () => (R ? R.at : S.chess);
+const pos = () => (V() ? V().at : S.chess);
 
 // The position shown on the board: the one above with the queued premoves applied.
 function shown() {
   const v = new Map();
   for (const row of pos().board()) for (const p of row) if (p) v.set(p.square, p.color + p.type.toUpperCase());
+  if (V()) return v;
   for (const { from, to } of S.premoves) {
     const code = v.get(from);
     if (!code) continue;
@@ -152,7 +159,7 @@ function sync(animate = false) {
 function highlight() {
   board.querySelectorAll('.sq').forEach((d) => d.classList.remove('last', 'sel', 'check', 'pre'));
   board.querySelectorAll('.dot, .mk').forEach((d) => d.remove());
-  const last = R ? R.moves[R.ply - 1] : S.chess.history({ verbose: true }).at(-1);
+  const last = V() ? V().moves[V().ply - 1] : S.chess.history({ verbose: true }).at(-1);
   const at = (sq) => board.querySelector(`.sq[data-sq="${sq}"]`);
   if (last) { at(last.from).classList.add('last'); at(last.to).classList.add('last'); }
   if (pos().inCheck()) {
@@ -164,7 +171,7 @@ function highlight() {
     board.insertAdjacentHTML('beforeend', mark(R.notes[R.ply - 1].kind));
     board.lastElementChild.style.cssText = `left:${x * 12.5 + 7.4}%;top:${y * 12.5 + 0.4}%`;
   }
-  for (const m of S.premoves) { at(m.from).classList.add('pre'); at(m.to).classList.add('pre'); }
+  if (!V()) for (const m of S.premoves) { at(m.from).classList.add('pre'); at(m.to).classList.add('pre'); }
   if (S.sel) {
     at(S.sel).classList.add('sel');
     const v = shown();
@@ -240,11 +247,12 @@ function play(mv, spicy = false) {
   let m;
   try { m = S.chess.move(mv); } catch { return false; }
   // animate: moving piece (and rook when castling), then fix the rest (captures, promotion)
-  const cap = S.pieces.get(m.to);
+  if (P) P.moves = S.chess.history({ verbose: true });   // still looking back: the board stays put
+  const cap = P ? null : S.pieces.get(m.to);
   if (cap) { cap.remove(); S.pieces.delete(m.to); }
-  const el = S.pieces.get(m.from);
+  const el = P ? null : S.pieces.get(m.from);
   if (el) { S.pieces.delete(m.from); S.pieces.set(m.to, el); el.classList.remove('drag'); place(el, m.to); }
-  if (m.flags.includes('k') || m.flags.includes('q')) {
+  if (!P && (m.flags.includes('k') || m.flags.includes('q'))) {
     const r = m.to[1], [rf, rt] = m.flags.includes('k') ? ['h' + r, 'f' + r] : ['a' + r, 'd' + r];
     const rook = S.pieces.get(rf);
     if (rook) { S.pieces.delete(rf); S.pieces.set(rt, rook); place(rook, rt); }
@@ -253,16 +261,16 @@ function play(mv, spicy = false) {
   sound(m.captured);
 
   const mover = m.color;
-  S.clock[mover] += S.inc;  // Fischer increment
+  S.clock[mover] += S.incs[mover];  // Fischer increment
   // The engine flags its own gambles only at full strength, so also look for sacrifices.
   if (mover !== S.you && (spicy || isSacrifice(m))) {
     S.spicyPly.add(S.chess.history().length - 1);
     const lines = ['Hema chose something spicy', 'Hema threw in some spice', 'Hema likes it spicy'];
     toast(lines[Math.floor(Math.random() * lines.length)], true);
-    chiliBurst(board, ...xy(m.to));
+    if (!P) chiliBurst(board, ...xy(m.to));
   }
   if (S.sel && !isMine(S.sel)) S.sel = null;
-  highlight(); renderMoves(); renderMaterial(); renderClocks();
+  highlight(); renderMoves(); renderMaterial(); renderClocks(); renderNav();
   if (!S.running) { S.running = true; S.lastTick = performance.now(); }
   if (checkEnd()) return true;
   if (!myTurn()) askEngine();
@@ -296,6 +304,7 @@ const userMove = (from, to) => (myTurn() ? tryUserMove(from, to) : addPremove(fr
 board.addEventListener('contextmenu', (e) => e.preventDefault());
 board.addEventListener('pointerdown', (e) => {
   if (S.over || !S.playing || !$('promo').hidden) return;
+  if (P) { goTo(Infinity); return; }                 // looking back: a tap returns to the game
   if (e.button === 2) {                              // right click cancels premoves
     cancelDrag();
     clearPremoves();
@@ -379,7 +388,7 @@ setInterval(tick, 100);
 // Next to each player: the pieces they captured, and "+N" for whoever is ahead on the board.
 function renderMaterial() {
   const taken = { w: [], b: [] };
-  const played = R ? R.moves.slice(0, R.ply) : S.chess.history({ verbose: true });
+  const played = V() ? V().moves.slice(0, V().ply) : S.chess.history({ verbose: true });
   for (const m of played) if (m.captured) taken[m.color].push(m.captured);
   let diff = 0;   // white minus black; counts promotions too
   for (const p of pos().board().flat()) if (p) diff += p.color === 'w' ? VALUE[p.type] : -VALUE[p.type];
@@ -397,17 +406,20 @@ function renderMaterial() {
 const CHILI = '<svg role="img" aria-label="spicy"><use href="#i-chili"/></svg>';
 function renderMoves() {
   const h = S.chess.history();
-  const cur = R ? R.ply - 1 : h.length - 1;
+  const cur = V() ? V().ply - 1 : h.length - 1;
   const ol = $('moves');
   ol.innerHTML = '';
   const kind = (j) => R?.notes?.[j].kind || '';
   for (let i = 0; i < h.length; i += 2) {
     const cell = (j) => j < h.length
-      ? `<span data-ply="${j + 1}" class="${j === cur ? 'cur' : ''} ${kind(j)}">${h[j]}${S.spicyPly.has(j) ? CHILI : ''}${'brilliant dumb'.includes(kind(j) || '-') ? mark(kind(j)) : ''}</span>` : '<span></span>';
+      ? `<span data-ply="${j + 1}" class="${j === cur ? 'cur' : ''} ${kind(j)}">${h[j]}${S.spicyPly.has(j) ? CHILI : ''}${LISTED.includes(kind(j)) ? mark(kind(j)) : ''}</span>` : '<span></span>';
     ol.insertAdjacentHTML('beforeend', `<li><span>${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</li>`);
   }
   const row = ol.children[Math.max(0, cur) >> 1];
-  if (row) ol.scrollTop = R ? row.offsetTop - ol.offsetTop - ol.clientHeight / 2 : ol.scrollHeight;
+  if (!row) return;
+  if (getComputedStyle(ol).flexDirection === 'row') {     // phones: one scrolling line of moves
+    ol.scrollLeft = V() ? row.offsetLeft - ol.offsetLeft - ol.clientWidth / 2 : ol.scrollWidth;
+  } else ol.scrollTop = V() ? row.offsetTop - ol.offsetTop - ol.clientHeight / 2 : ol.scrollHeight;
 }
 
 // ---------- game end and score ----------
@@ -434,6 +446,7 @@ let lastResult = null;
 function finish(winner, reason, show = true) {
   if (S.over) return;
   S.over = true; S.running = false;
+  if (P) { P = null; $('game').classList.remove('peek'); $('back-live').hidden = true; sync(); }
   $('promo').hidden = true;
   clearPremoves();
   $('btn-resign').disabled = true;
@@ -465,7 +478,7 @@ function finish(winner, reason, show = true) {
 function pgn() {
   const c = S.chess;
   const white = S.you === 'w' ? S.name : 'Hema', black = S.you === 'b' ? S.name : 'Hema';
-  c.setHeader('Event', `Hema web game (${S.tcLabel}, Hema ${hemaLabel()}, spice ${S.spice})`);
+  c.setHeader('Event', `Hema web game (${S.tcLabel}, Hema ${hemaLabel()}, spice ${S.spice}${S.bookStyle === 'Brother' ? ', big brother openings' : ''})`);
   c.setHeader('Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.'));
   c.setHeader('White', white); c.setHeader('Black', black);
   c.setHeader('Result', lastResult ? lastResult.pgnResult : '*');
@@ -473,10 +486,14 @@ function pgn() {
 }
 
 async function copy(text, msg) {
-  try { await navigator.clipboard.writeText(text); $('copied').textContent = msg; } catch { prompt('Copy this:', text); }
+  try {
+    await navigator.clipboard.writeText(text);
+    if ($('over').open) $('copied').textContent = msg; else toast(msg);
+  } catch { prompt('Copy this:', text); }
 }
 
 $('btn-pgn').onclick = () => copy(pgn(), 'PGN copied');
+$('btn-copy').onclick = () => { if (S.chess.history().length) copy(pgn(), 'PGN copied'); else toast('No moves to copy yet'); };
 // ---------- win reports ----------
 // Posts to the Netlify form in inbox/index.html. Reports are checked by hand (tools/check_report.py)
 // before they go into the Hall of Fame.
@@ -538,11 +555,22 @@ confirmClick('btn-new', 'Forfeit?', () => !S.over && S.chess.history().length > 
   if (!S.over && S.chess.history().length > 1) finish(S.you === 'w' ? 'b' : 'w', 'game abandoned', false);
   openSetup();
 });
+confirmClick('btn-reset', 'Sure? Tap again', () => { const s = getScore(); return s.w + s.d + s.l > 0; }, () => {
+  localStorage.removeItem(scoreKey());
+  renderScore();
+  toast('Match score reset to 0 : 0');
+});
 $('btn-flip').onclick = () => { S.flipped = !S.flipped; drawSquares(); };
 
 // ---------- game review ----------
-const MARKS = { brilliant: '!!', good: '✓', dumb: '??' };
-const NAMES = { brilliant: 'Brilliant move', good: 'Good move', dumb: 'Insanely dumb move' };
+const BOOK_ICON = '<svg><use href="#i-book"/></svg>';
+const KINDS = ['brilliant', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'dumb'];
+const MARKS = { brilliant: '!!', best: '★', excellent: '!', good: '✓', book: BOOK_ICON, inaccuracy: '?!', mistake: '?', miss: '✗', dumb: '??' };
+const NAMES = { brilliant: 'Brilliant move', best: 'Best move', excellent: 'Excellent move', good: 'Good move', book: 'Book move',
+  inaccuracy: 'Bit sloppy', mistake: 'Oops, a mistake', miss: 'How the hell did you miss this?!', dumb: 'Really dumb move' };
+const SHORT = { brilliant: 'Brilliant', best: 'Best', excellent: 'Excellent', good: 'Good', book: 'Book',
+  inaccuracy: 'Bit sloppy', mistake: 'Oops', miss: 'How the hell?!', dumb: 'Really dumb' };
+const LISTED = ['brilliant', 'inaccuracy', 'mistake', 'miss', 'dumb'];   // shown in the move list too
 const mark = (kind) => `<i class="mk ${kind}" title="${NAMES[kind]}">${MARKS[kind]}</i>`;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -563,7 +591,7 @@ function startReview() {
   const me = R;
   R.stop = analyse(moves, ENGINE_VERSION, {
     progress: (f) => { $('rep-bar').style.width = f * 100 + '%'; },
-    done: (review) => { if (R === me) { Object.assign(R, review); showReport(); } },
+    done: (review) => { if (R === me) { Object.assign(R, review); markBook(); showReport(); } },
     fail: () => {
       if (R !== me) return;
       $('rep-wait').hidden = true;
@@ -578,24 +606,50 @@ function endReview() {
   $('game').classList.remove('review');
 }
 
+// Opening moves are "book" while Hema was still in its book: its book moves and everything before.
+function markBook() {
+  const last = Math.max(-1, ...S.bookPly);
+  R.notes.forEach((n, i) => { if (i <= last && n.loss < 10) n.kind = 'book'; });
+}
+
+// Show the position after ply moves. During a game this looks back without stopping the game;
+// going to the last move returns to the live position.
 function goTo(ply) {
-  R.ply = Math.max(0, Math.min(R.moves.length, ply));
-  R.at = new Chess(R.ply ? R.moves[R.ply - 1].after : R.moves[0].before);
-  sync(true); highlight(); renderMoves(); renderMaterial(); renderVerdict(); renderCursor();
+  if (R) {
+    R.ply = Math.max(0, Math.min(R.moves.length, ply));
+    R.at = new Chess(R.ply ? R.moves[R.ply - 1].after : R.moves[0].before);
+  } else {
+    if (!S.playing || S.over) return;
+    const moves = S.chess.history({ verbose: true });
+    ply = Math.max(0, Math.min(moves.length, ply));
+    P = ply >= moves.length ? null : { moves, ply, at: new Chess(ply ? moves[ply - 1].after : moves[0].before) };
+    S.sel = null;
+    cancelDrag();
+    $('game').classList.toggle('peek', !!P);
+    $('back-live').hidden = !P;
+  }
+  sync(true); highlight(); renderMoves(); renderMaterial(); renderNav();
+  if (R) { renderVerdict(); renderCursor(); }
+}
+const viewPly = () => (V() ? V().ply : S.chess.history().length);
+const totalPly = () => (R ? R.moves.length : S.chess.history().length);
+function renderNav() {
   document.querySelectorAll('#steps-nav button').forEach((b) => {
-    b.disabled = 'first prev'.includes(b.dataset.go) ? R.ply === 0 : R.ply === R.moves.length;
+    b.disabled = 'first prev'.includes(b.dataset.go) ? viewPly() === 0 : viewPly() === totalPly();
   });
 }
-const step = (to) => goTo({ first: 0, prev: R.ply - 1, next: R.ply + 1, last: R.moves.length }[to]);
-$('steps-nav').onclick = (e) => { const b = e.target.closest('button'); if (b && R) step(b.dataset.go); };
-$('moves').onclick = (e) => { const s = e.target.closest('[data-ply]'); if (s && R) goTo(+s.dataset.ply); };
+const step = (to) => goTo({ first: 0, prev: viewPly() - 1, next: viewPly() + 1, last: totalPly() }[to]);
+$('steps-nav').onclick = (e) => { const b = e.target.closest('button'); if (b) step(b.dataset.go); };
+$('moves').onclick = (e) => { const s = e.target.closest('[data-ply]'); if (s) goTo(+s.dataset.ply); };
+$('back-live').onclick = () => goTo(Infinity);
 $('graph').onclick = (e) => {
   const b = $('graph').getBoundingClientRect();
   if (R?.white) goTo(Math.round((e.clientX - b.left) / b.width * R.moves.length));
 };
 document.addEventListener('keydown', (e) => {
   const to = { ArrowLeft: 'prev', ArrowRight: 'next', Home: 'first', End: 'last' }[e.key];
-  if (!to || !R || $('over').open || $('tab-play').hidden || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (!to || !(R || (S.playing && !S.over)) || $('over').open || $('tab-play').hidden || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.target.closest('input')) return;
   e.preventDefault();
   step(to);
 });
@@ -609,20 +663,21 @@ function showReport() {
   $('rep-table').hidden = false; $('graph').style.display = '';
   $('rep-table').innerHTML = `<thead><tr><th></th><th>You</th><th>Hema</th></tr></thead><tbody>
     <tr><th>Accuracy</th><td>${pct(acc[S.you])}</td><td>${pct(acc[hema])}</td></tr>`
-    + ['brilliant', 'good', 'dumb'].map((k) => `<tr><th>${mark(k)}${NAMES[k]}s</th><td>${count(S.you, k)}</td><td>${count(hema, k)}</td></tr>`).join('')
+    + KINDS.map((k) => `<tr class="${count(S.you, k) + count(hema, k) ? '' : 'zero'}"><th>${mark(k)}${SHORT[k]}</th><td>${count(S.you, k)}</td><td>${count(hema, k)}</td></tr>`).join('')
     + '</tbody>';
   const pts = white.map((w, i) => `${i / n * 100},${40 - w * 0.4}`).join(' ');
   $('graph').innerHTML = `<polygon class="w" points="0,40 ${pts} 100,40"/><line id="cursor" y1="0" y2="40"/>`;
-  $('rep-say').textContent = comment(count(S.you, 'brilliant'), count(S.you, 'dumb'), count(hema, 'dumb'), acc[S.you]);
+  $('rep-say').textContent = comment(count(S.you, 'brilliant'), count(S.you, 'dumb'), count(hema, 'dumb'), acc[S.you], count(S.you, 'miss'));
   goTo(R.ply);
 }
-function comment(brilliant, dumb, hemaDumb, acc) {
+function comment(brilliant, dumb, hemaDumb, acc, miss) {
   const won = lastResult.res === 'w';
+  if (miss >= 2 && !won) return 'I handed you chances and you handed them right back. Look for the ✗ moves.';
   if (brilliant) return won ? 'You sacrificed and it worked. That is my job.' : 'A brilliant move? Against me? I need a moment.';
   if (won && dumb === 0) return pick(['Clean game. I have no excuses.', 'You earned that one. Annoyingly.']);
   if (won) return hemaDumb ? 'We both did dumb things. I did the last one.' : 'It was messy, but a win is a win.';
   if (dumb >= 3) return pick(['Some of those moves were a gift. Thank you.', 'I have seen braver moves, but not dumber ones.']);
-  if (dumb) return 'One bad moment can spoil a good game. Find the ?? below.';
+  if (dumb) return 'One really dumb move can spoil a good game. Find the ?? below.';
   return acc >= 85 ? 'You played well. I just played weirder.' : 'Solid, no disasters. Go for more next time.';
 }
 function renderCursor() {
@@ -633,9 +688,12 @@ function renderVerdict() {
   const m = R.moves[R.ply - 1], note = R.notes?.[R.ply - 1];
   if (!m) { $('verdict').textContent = 'Starting position. Use the arrows to step through.'; return; }
   if (!note) { $('verdict').textContent = ''; return; }
-  const who = m.color === S.you ? 'You' : 'Hema';
-  $('verdict').innerHTML = `<b>${esc(m.san)}</b> by ${who}: ${note.kind ? NAMES[note.kind].toLowerCase() : 'not great, not terrible'}.`
-    + (note.best && note.kind !== 'good' && note.kind !== 'brilliant' ? ` Better was <b>${esc(note.best)}</b>.` : '');
+  const mine = m.color === S.you, who = mine ? 'You' : 'Hema';
+  const said = note.kind === 'miss' ? (mine ? 'how the hell did you miss this?!' : 'how the hell did Hema miss this?! Lucky you.')
+    : note.kind === 'dumb' ? (mine ? 'really dumb move.' : 'really dumb move. Even Hema has bad days.')
+    : NAMES[note.kind].toLowerCase() + '.';
+  $('verdict').innerHTML = `${mark(note.kind)} <b>${esc(m.san)}</b> by ${who}: ${said}`
+    + (note.best && !['best', 'excellent', 'good', 'brilliant', 'book'].includes(note.kind) ? ` Better was <b>${esc(note.best)}</b>.` : '');
 }
 
 // ---------- setup ----------
@@ -648,7 +706,7 @@ function seg(id) {
   };
   return () => el.querySelector('.on').dataset.v;
 }
-const getColor = seg('seg-color'), getTc = seg('seg-tc'), getStrength = seg('seg-strength');
+const getColor = seg('seg-color'), getTc = seg('seg-tc'), getStrength = seg('seg-strength'), getBook = seg('seg-book');
 // Hema's level for each choice (0 = no limit), as a chess.com blitz rating (engine option HumanElo).
 const strengthFor = (elo, choice) => choice === 'full' ? 0
   : Math.max(200, Math.min(3000, Math.round(choice === 'hard' ? elo + 300 : elo)));
@@ -658,6 +716,26 @@ $('seg-strength').addEventListener('click', () => {
   $('strength-hint').textContent = v === 'fair' ? 'Hema plays like a chess.com player of your rating.'
     : v === 'hard' ? 'Hema plays about 300 points above you.' : 'No limit: roughly 3150 on chess.com. Legends only.';
 });
+
+$('seg-book').addEventListener('click', () => {
+  $('book-hint').textContent = getBook() === 'Brother'
+    ? "The openings of Hema's creator's big brother (about 2600 blitz), from 6,000 of his blitz and rapid games."
+    : "Scotch Gambit, Smith-Morra, Leonhardt: Hema's own gambit repertoire.";
+});
+$('seg-tc').addEventListener('click', () => { $('custom-tc').hidden = getTc() !== 'custom'; });
+
+// Custom time: minutes ("3", "0.5") or m:ss ("0:05"). Returns ms, or NaN.
+function parseTime(text) {
+  const t = String(text).trim().replace(',', '.');
+  const m = t.match(/^(\d+):(\d{1,2})$/);
+  const sec = m ? +m[1] * 60 + +m[2] : /^\d*\.?\d+$/.test(t) ? +t * 60 : NaN;
+  return sec >= 1 && sec <= 3 * 3600 ? Math.round(sec * 1000) : NaN;
+}
+const parseInc = (text) => { const v = +String(text).trim(); return v >= 0 && v <= 60 ? Math.round(v * 1000) : NaN; };
+const tcText = (base, inc) => {
+  const s = Math.round(base / 1000);
+  return (s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s / 60)) + '+' + inc / 1000;
+};
 
 function heat(id, spice) {   // ten segments, yellow to red
   $(id).innerHTML = Array.from({ length: 10 }, (_, i) =>
@@ -678,7 +756,10 @@ function openSetup() {
   const saved = JSON.parse(localStorage.getItem('hema.player') || '{}');
   if (saved.name) $('in-name').value = saved.name;
   if (saved.elo) $('in-elo').value = saved.elo;
+  const tc = JSON.parse(localStorage.getItem('hema.tc') || 'null');
+  if (tc) for (const k of ['you', 'you-inc', 'hema', 'hema-inc']) if (tc[k] !== undefined) $('tc-' + k).value = tc[k];
   updateSpice();
+  P = null; $('game').classList.remove('peek'); $('back-live').hidden = true;
   S.playing = false; S.running = false; S.over = true; S.gameId++;
   $('thinking').classList.remove('on');
   $('game').classList.add('setting');
@@ -691,8 +772,24 @@ $('setup').addEventListener('submit', (e) => {
   S.strength = strengthFor(S.elo, getStrength());
   const c = getColor();
   S.you = c === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : c;
-  const [base, inc] = getTc().split('+').map(Number);
-  S.base = base * 1000; S.inc = inc * 1000; S.tcLabel = `${base / 60}+${inc}`;
+  if (getTc() === 'custom') {
+    const you = { base: parseTime($('tc-you').value), inc: parseInc($('tc-you-inc').value) };
+    const hema = { base: parseTime($('tc-hema').value), inc: parseInc($('tc-hema-inc').value) };
+    if ([you.base, you.inc, hema.base, hema.inc].some(Number.isNaN)) {
+      toast('Times: minutes like 3 or 0.5, or m:ss like 0:05. Increment: 0 to 60 seconds.');
+      return;
+    }
+    S.tcYou = you; S.tcHema = hema;
+    const a = tcText(you.base, you.inc), b = tcText(hema.base, hema.inc);
+    S.tcLabel = a === b ? a : `${a} v ${b}`;
+    localStorage.setItem('hema.tc', JSON.stringify(Object.fromEntries(
+      ['you', 'you-inc', 'hema', 'hema-inc'].map((k) => [k, $('tc-' + k).value]))));
+  } else {
+    const [base, inc] = getTc().split('+').map(Number);
+    S.tcYou = S.tcHema = { base: base * 1000, inc: inc * 1000 };
+    S.tcLabel = `${base / 60}+${inc}`;
+  }
+  S.bookStyle = getBook();
   localStorage.setItem('hema.player', JSON.stringify({ name: S.name, elo: S.elo }));
   newGame();
 });
@@ -701,10 +798,13 @@ function newGame() {
   endReview();
   S.gameId++;
   S.chess = new Chess();
-  S.over = false; S.playing = true; S.running = false; S.sel = null; S.premoves = []; drag = null; S.spicyPly.clear();
+  S.over = false; S.playing = true; S.running = false; S.sel = null; S.premoves = []; drag = null; S.spicyPly.clear(); S.bookPly.clear();
+  P = null; $('game').classList.remove('peek'); $('back-live').hidden = true;
   $('game').classList.remove('setting');
   $('btn-resign').disabled = false;
-  S.clock = { w: S.base, b: S.base };
+  const hemaColor = S.you === 'w' ? 'b' : 'w';
+  S.clock = { [S.you]: S.tcYou.base, [hemaColor]: S.tcHema.base };
+  S.incs = { [S.you]: S.tcYou.inc, [hemaColor]: S.tcHema.inc };
   S.flipped = S.you === 'b';
   S.pieces.forEach((el) => el.remove()); S.pieces.clear();
   lastResult = null;
@@ -716,7 +816,7 @@ function newGame() {
   heat('heat-live', S.spice); $('spice-live').textContent = S.spice;
   startEngine();
   send('ucinewgame');
-  sync(); drawSquares(); renderMoves(); renderMaterial(); renderClocks(); renderScore();
+  sync(); drawSquares(); renderMoves(); renderMaterial(); renderClocks(); renderScore(); renderNav();
   if (S.you === 'b') { S.running = true; S.lastTick = performance.now(); askEngine(); }
 }
 
@@ -807,5 +907,4 @@ async function loadResults() {
 drawSquares();
 sync();
 showTab();
-S.base = 180000;
 openSetup();

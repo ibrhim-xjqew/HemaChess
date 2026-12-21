@@ -88,6 +88,7 @@ void cmd_setoption(std::istringstream& in) {
     if (name == "Move Overhead") g_move_overhead = std::stoi(value);
     else if (name == "Hash") TT.resize(std::stoi(value));
     else if (name == "OwnBook") g_own_book = value == "true";
+    else if (name == "BookStyle") g_brother_book = value == "Brother";
     else if (name == "UseNNUE") g_use_nnue = value == "true" && nnue_available();
     else if (name == "Personality") g_personality = value == "true";
     else if (name == "SpiceLevel") g_spice_level = std::clamp(std::stoi(value), 25, 100);
@@ -110,12 +111,13 @@ bool uci_command(Position& pos, const std::string& line) {
     std::string cmd;
     in >> cmd;
     if (cmd == "uci") {
-        std::cout << "id name HemaChess 0.9.1\nid author Hema\n"
+        std::cout << "id name HemaChess 0.9.2\nid author Hema\n"
                   << "option name Hash type spin default 16 min 1 max 4096\n"
                   << "option name Threads type spin default 1 min 1 max 1\n"
                   << "option name Move Overhead type spin default 30 min 0 max 5000\n"
                   << "option name UseNNUE type check default " << (nnue_available() ? "true" : "false") << "\n"
                   << "option name OwnBook type check default true\n"
+                  << "option name BookStyle type combo default Hema var Hema var Brother\n"
                   << "option name Personality type check default true\n"
                   << "option name SpiceLevel type spin default 25 min 25 max 100\n"
                   << "option name OpponentElo type spin default 0 min 0 max 3500\n"
