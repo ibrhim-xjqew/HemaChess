@@ -538,3 +538,13 @@ He plays 1.e4 as White (2,940 of 3,117 games), the Sicilian against 1.e4 and 1..
 His lines are kept even where an engine prefers something else. Bench unchanged (111,173), perft and tactics pass.
 
 Tagline: "the sacrificing chess engine".
+
+**Later the same day.** New logo: a white knight on an orange tile (web/logo.svg, also the tab and home-screen
+icon); spicy moves now show a flame instead of a chili. The brother option is called "Brother (EZZ)".
+Hema now talks: a speech bubble with a one-liner when the game reaches certain openings (the French: "Bonjour,
+je m'appelle Hema."; declined Smith-Morra: "How dare you decline my gambit?"; Petrov, Alekhine/Pirc, Caro-Kann,
+the Fantasy, and "I dare you to eat my pawn." on Hema's gambit moves).
+New book lines: Smith-Morra declined (2...e5, 2...d5, 2...e6, 2...Nf6) and, sometimes, the Cochrane Gambit
+against the Petrov (4.Nxf7). All new book moves are above -120 cp for Stockfish.
+
+<img src="img/web6_bonjour.jpg" width="208">

@@ -151,7 +151,7 @@ export function chiliBurst(board, x, y) {
   for (let i = 0; i < 12; i++) {
     const d = document.createElement('div');
     d.className = 'chili-bit';
-    d.innerHTML = '<svg><use href="#i-chili"/></svg>';
+    d.innerHTML = '<svg><use href="#i-fire"/></svg>';
     d.style.left = x * 12.5 + 3 + '%'; d.style.top = y * 12.5 + 3 + '%';
     board.append(d);
     const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4, r = 130 + Math.random() * 170, turn = (Math.random() - 0.5) * 500;

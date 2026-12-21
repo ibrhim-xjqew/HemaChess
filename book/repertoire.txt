@@ -26,9 +26,18 @@ W3: e4 e5 Nf3 Nc6 d4 d6 Bb5 Bd7 Nc3
 W3: e4 e5 Nf3 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7 Bf4
 W3: e4 e5 Nf3 d6 d4 Nf6 dxe5 Nxe4 Qd5
 W3: e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 Nc3 Nxc3 dxc3 Be7 Be3
+# Petrov, Petrov, Petrov: sometimes the Cochrane Gambit, a knight for two pawns and the king hunt
+W1: e4 e5 Nf3 Nf6 Nxe5 d6 Nxf7 Kxf7 Nc3 c5 Bc4+ Be6 Bxe6+ Kxe6 d4
 W3: e4 e5 Nf3 f5 Nxe5 Qf6 d4 d6 Nc4 fxe4 Nc3
 
 # Smith-Morra Gambit vs the Sicilian
+# Morra declined (how dare they)
+W3: e4 c5 d4 e5 Nf3 cxd4 Bc4 Nc6 O-O
+W3: e4 c5 d4 e5 Nf3 exd4 Bc4 Nc6 O-O
+W2: e4 c5 d4 e5 dxe5 Nc6 Nf3 Qc7 Bf4
+W3: e4 c5 d4 d5 exd5 Qxd5 Nf3 cxd4 Nc3 Qa5 Nxd4
+W3: e4 c5 d4 e6 d5 exd5 exd5 d6 Nc3 Nf6 Nf3
+W3: e4 c5 d4 Nf6 e5 Nd5 dxc5 e6 Nf3 Bxc5 Bd3
 W3: e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 e6 O-O Nf6 Qe2 Be7 Rd1 e5 h3 O-O Be3
 W3: e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 a6 O-O Nge7 Bg5
 W3: e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 g6 Bc4 Bg7 e5

@@ -15,12 +15,14 @@
     document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   })();
 </script>
-<link rel="icon" href="pieces/bN.svg">
-<link rel="stylesheet" href="style.css?v=1.6">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="logo-180.png">
+<link rel="stylesheet" href="style.css?v=1.7">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-chili" viewBox="0 0 24 24"><path fill="currentColor" d="M15.2 7.2c3.2-.6 5.6 1.2 5.3 4.4C20 17.4 13 21.6 3.2 21.3c-.9 0-1-1.1-.2-1.4 5-1.5 7.6-4.3 8.7-8.6.6-2.3 1.7-3.8 3.5-4.1z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16.8 6.2c-.1-1.7.5-2.9 1.9-3.7"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path fill="currentColor" d="M12 22c-4.4 0-7.5-3-7.5-7.1 0-3.2 2-5.5 3.7-7.6.4 1.7 1.2 2.9 2.4 3.6-.2-3.6 1.3-6.6 4.4-8.9-.1 3 1.3 4.9 2.8 6.8 1.3 1.7 2.7 3.5 2.7 6.1 0 4.1-3.1 7.1-8.5 7.1z"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="currentColor"/><path style="fill:var(--on-accent)" transform="translate(3.2 2.6) scale(.75)" d="M7 22h11.5v-2.2c0-1.4-.9-2.3-1.6-3.4-1.2-1.9-1-4.2.1-6.1.9-1.6 1.1-3.6-.1-5.2-1-1.4-2.6-2.1-4.3-2.1L11.4 1.5l-.9 2.1C8.6 4.3 7.1 5.8 6.3 7.7L4.5 10.6c-.5.8-.2 1.8.6 2.2l.7.4c.7.4 1.5.2 2-.4l1-1.2c1-.2 1.9-.6 2.6-1.3-.2 2.3-1.5 3.9-3 5.5-.9 1-1.4 2.1-1.4 3.4z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></symbol>
@@ -35,7 +37,7 @@
 </svg>
 
 <header class="top">
-  <a class="brand" href="#play" aria-label="Hema, play"><svg class="mark"><use href="#i-chili"/></svg>hema<small>the sacrificing chess engine</small></a>
+  <a class="brand" href="#play" aria-label="Hema, play"><svg class="mark"><use href="#i-logo"/></svg>hema<small>the sacrificing chess engine</small></a>
   <nav>
     <a href="#play" data-tab="play">Play</a>
     <a href="#fame" data-tab="fame">Hall of Fame</a>
@@ -58,6 +60,7 @@
         </div>
         <div class="board-wrap">
           <div class="board" id="board"></div>
+          <div class="bubble" id="bubble" role="status" hidden></div>
           <button class="back-live" id="back-live" hidden>Back to the game</button>
           <div class="promo" id="promo" hidden></div>
         </div>
@@ -87,7 +90,7 @@
           </div>
           <div class="field"><span>Hema's openings</span>
             <div class="seg" id="seg-book">
-              <button type="button" data-v="Hema" class="on">Gambits</button><button type="button" data-v="Brother">Big brother</button>
+              <button type="button" data-v="Hema" class="on">Gambits</button><button type="button" data-v="Brother">Brother (EZZ)</button>
             </div>
             <p class="hint" id="book-hint">Scotch Gambit, Smith-Morra, Leonhardt: Hema's own gambit repertoire.</p>
           </div>
@@ -199,6 +202,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <footer>Pieces by Colin M.L. Burnett (CC BY-SA 3.0) · rules by chess.js</footer>
-<script type="module" src="app.js?v=1.6"></script>
+<script type="module" src="app.js?v=1.7"></script>
 </body>
 </html>

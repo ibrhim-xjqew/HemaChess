@@ -1,9 +1,9 @@
 import { Chess } from './vendor/chess.js';
-import { VALUE, isSacrifice, analyse, accuracy, confetti, chiliBurst } from './review.js?v=1.4';
+import { VALUE, isSacrifice, analyse, accuracy, confetti, chiliBurst } from './review.js?v=1.5';
 
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
-const ENGINE_VERSION = '0.9.2';  // bump to make browsers fetch a new engine build
+const ENGINE_VERSION = '0.9.2b';  // bump to make browsers fetch a new engine build
 
 // ---------- state ----------
 const S = {
@@ -271,6 +271,7 @@ function play(mv, spicy = false) {
   }
   if (S.sel && !isMine(S.sel)) S.sel = null;
   highlight(); renderMoves(); renderMaterial(); renderClocks(); renderNav();
+  talk();
   if (!S.running) { S.running = true; S.lastTick = performance.now(); }
   if (checkEnd()) return true;
   if (!myTurn()) askEngine();
@@ -403,7 +404,7 @@ function renderMaterial() {
 }
 
 // ---------- move list ----------
-const CHILI = '<svg role="img" aria-label="spicy"><use href="#i-chili"/></svg>';
+const CHILI = '<svg role="img" aria-label="spicy"><use href="#i-fire"/></svg>';
 function renderMoves() {
   const h = S.chess.history();
   const cur = V() ? V().ply - 1 : h.length - 1;
@@ -478,7 +479,7 @@ function finish(winner, reason, show = true) {
 function pgn() {
   const c = S.chess;
   const white = S.you === 'w' ? S.name : 'Hema', black = S.you === 'b' ? S.name : 'Hema';
-  c.setHeader('Event', `Hema web game (${S.tcLabel}, Hema ${hemaLabel()}, spice ${S.spice}${S.bookStyle === 'Brother' ? ', big brother openings' : ''})`);
+  c.setHeader('Event', `Hema web game (${S.tcLabel}, Hema ${hemaLabel()}, spice ${S.spice}${S.bookStyle === 'Brother' ? ', brother (EZZ) openings' : ''})`);
   c.setHeader('Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.'));
   c.setHeader('White', white); c.setHeader('Black', black);
   c.setHeader('Result', lastResult ? lastResult.pgnResult : '*');
@@ -719,7 +720,7 @@ $('seg-strength').addEventListener('click', () => {
 
 $('seg-book').addEventListener('click', () => {
   $('book-hint').textContent = getBook() === 'Brother'
-    ? "The openings of Hema's creator's big brother (about 2600 blitz), from 6,000 of his blitz and rapid games."
+    ? "The openings of EZZ, Hema's creator's brother (about 2600 blitz), from 6,000 of his blitz and rapid games."
     : "Scotch Gambit, Smith-Morra, Leonhardt: Hema's own gambit repertoire.";
 });
 $('seg-tc').addEventListener('click', () => { $('custom-tc').hidden = getTc() !== 'custom'; });
@@ -800,6 +801,7 @@ function newGame() {
   S.chess = new Chess();
   S.over = false; S.playing = true; S.running = false; S.sel = null; S.premoves = []; drag = null; S.spicyPly.clear(); S.bookPly.clear();
   P = null; $('game').classList.remove('peek'); $('back-live').hidden = true;
+  $('bubble').hidden = true;
   $('game').classList.remove('setting');
   $('btn-resign').disabled = false;
   const hemaColor = S.you === 'w' ? 'b' : 'w';
@@ -818,6 +820,34 @@ function newGame() {
   send('ucinewgame');
   sync(); drawSquares(); renderMoves(); renderMaterial(); renderClocks(); renderScore(); renderNav();
   if (S.you === 'b') { S.running = true; S.lastTick = performance.now(); askEngine(); }
+}
+
+// ---------- Hema talks ----------
+// One-liners when the game reaches certain openings (SAN moves from the start).
+const GAMBITS = ['e4 c5 d4 cxd4 c3', 'e4 d5 exd5 Qxd5 Nc3 Qa5 b4', 'e4 e5 Nf3 Nc6 d4 exd4 Bc4'];
+function hemaLine(h) {
+  const line = h.join(' '), hemaWhite = S.you === 'b', n = h.length;
+  if (line === 'e4 e6') return "Bonjour, je m'appelle Hema.";
+  if (line === 'e4 e5 Nf3 Nf6') return 'Petrov, Petrov, Petrov...';
+  if (line === 'e4 Nf6' || line === 'e4 d6') return 'Boring.';
+  if (hemaWhite && GAMBITS.includes(line)) return 'I dare you to eat my pawn.';
+  if (hemaWhite && ((n === 4 && line.startsWith('e4 c5 d4 ') && h[3] !== 'cxd4')
+    || (n === 6 && line.startsWith('e4 c5 d4 cxd4 c3 ') && h[5] !== 'dxc3'))) return '😢 How dare you decline my gambit?';
+  if (n === 5 && line.startsWith('e4 c6 ')) {
+    return line === 'e4 c6 d4 d5 f3' && !hemaWhite ? "The Fantasy? Let's see if you know some real theory."
+      : "Oh, you're playing the Caro-Kann? Did you know I have a 98% winning percentage with the Caro-Kann?";
+  }
+  return null;
+}
+let bubbleTimer;
+function talk() {
+  const say = hemaLine(S.chess.history());
+  if (!say) return;
+  const b = $('bubble');
+  b.textContent = say; b.hidden = false;
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => (b.hidden = true), 3500 + say.length * 45);
 }
 
 // ---------- little extras ----------
